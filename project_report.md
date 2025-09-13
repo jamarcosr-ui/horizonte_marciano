@@ -29,6 +29,7 @@
     *   **Paginación:** Se implementó una interfaz funcional de paginación en las páginas de listas de noticias y misiones, mejorando la navegabilidad y la experiencia del usuario.
     *   **Componente `Footer`:** Rediseñado para ser más visual, informativo y funcional, incluyendo enlaces relevantes y derechos de autor.
     *   **Desacoplamiento de Lógica:** Se separó la lógica del calendario y del conversor de fechas en hooks independientes (`useMartianCalendar`, `useMarsConverter`) para mejorar la modularidad, la reutilización del código y evitar conflictos.
+    *   **Corrección de Diseño en `CalendarPage.jsx`:** Se ajustó el espaciado superior en la página del calendario (`CalendarPage.jsx`) añadiendo la clase `pt-20` al elemento `<section>`, resolviendo el problema de superposición del contenido con la barra de navegación.
 
 *   **Corrección de Errores y Refactorización:**
     *   **Error de Rutas en Backend:** Se solucionó un error crítico en `backend/index.js` donde la ruta genérica `/news/:id` interceptaba incorrectamente las llamadas a `/news/tags`. Se corrigió reordenando las rutas para dar prioridad a la más específica (`/news/tags`) antes que la genérica (`/news/:id`).

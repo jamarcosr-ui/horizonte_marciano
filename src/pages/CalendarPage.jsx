@@ -122,7 +122,7 @@ const CalendarPage = ({ T }) => { // Renamed and removed ref, isAside
   if (!martianInfo) return null; // Use martianInfo instead of currentMartianDate
 
   return (
-    <section className={`section scroll-offset-header`}> {/* Removed ref, isAside */}
+    <section className={`section scroll-offset-header pt-20`}> {/* Removed ref, isAside */}
       <SectionPill>{T.calendarTitle}</SectionPill>
       <div className="mt-4">
         <Calendar
