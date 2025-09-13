@@ -21,8 +21,7 @@ import { useMartianCalendar } from "./hooks/useMartianCalendar";
 
 import "./index.css";
 
-// Data imports
-import timelineEvents from "./data/timeline.json";
+
 
 export default function App() {
   const [lang, setLang] = useState("es");
@@ -95,7 +94,6 @@ export default function App() {
               T={T} 
               lang={lang} 
               getImage={getImage} 
-              timelineEvents={timelineEvents} 
               martianInfo={martianInfo} 
               refs={refs} 
             />

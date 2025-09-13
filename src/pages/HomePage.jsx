@@ -8,7 +8,6 @@ const HomePage = React.forwardRef(({
   T,
   lang,
   getImage,
-  timelineEvents,
   martianInfo,
   refs
 }, ref) => {
@@ -16,7 +15,7 @@ const HomePage = React.forwardRef(({
     <main className="container-page px-6 grid lg:grid-cols-3 gap-x-12">
       <div className="lg:col-span-2 space-y-12 py-8">
         <NewsSection ref={refs.refNews} T={T} lang={lang} getImage={getImage} />
-        <TimelineSection ref={refs.refTimeline} T={T} timelineEvents={timelineEvents} />
+        <TimelineSection ref={refs.refTimeline} T={T} />
         <MissionsSection ref={refs.refMissions} T={T} lang={lang} />
       </div>
       <div className="hidden lg:block lg:col-span-1 py-8">

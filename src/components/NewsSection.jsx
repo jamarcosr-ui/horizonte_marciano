@@ -12,6 +12,7 @@ const NewsSection = React.forwardRef(({ T, lang, getImage }, ref) => {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("Todas");
   const [news, setNews] = useState([]);
+  const [tags, setTags] = useState([]);
 
   useEffect(() => {
     const fetchNews = async () => {
@@ -26,7 +27,20 @@ const NewsSection = React.forwardRef(({ T, lang, getImage }, ref) => {
         console.error("Error fetching news:", error);
       }
     };
+    const fetchTags = async () => {
+      try {
+        const response = await fetch('http://localhost:3001/news/tags');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        setTags(data);
+      } catch (error) {
+        console.error("Error fetching tags:", error);
+      }
+    };
     fetchNews();
+    fetchTags();
   }, []);
 
   const [isVisible, setVisible] = useState(false);
@@ -79,7 +93,7 @@ const NewsSection = React.forwardRef(({ T, lang, getImage }, ref) => {
             placeholder={lang === "es" ? "Buscar..." : "Search..."}
             className="hidden sm:block text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           />
-          {["Todas","Misiones","Clima"].map((cat) => (
+          {tags.map((cat) => ( // Use tags here
             <button
               key={cat}
               onClick={() => setFilter(cat)}

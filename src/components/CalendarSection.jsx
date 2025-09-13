@@ -56,15 +56,24 @@ const CalendarSection = React.forwardRef(({ T, currentMartianDate, isAside = fal
   const [selectedMartianDate, setSelectedMartianDate] = useState(null);
   const [convertedEarthDateRange, setConvertedEarthDateRange] = useState(null);
 
-  useEffect(() => {
-    if (currentMartianDate) {
-      setCalendarYear(currentMartianDate.martianYear);
-      setCalendarMonth(currentMartianDate.martianMonth);
-    }
-  }, [currentMartianDate]);
+  
 
-  const goToNextMonth = () => setCalendarMonth(prev => prev === 17 ? (setCalendarYear(y => y + 1), 0) : prev + 1);
-  const goToPreviousMonth = () => setCalendarMonth(prev => prev === 0 ? (setCalendarYear(y => y - 1), 17) : prev - 1);
+  const goToNextMonth = () => {
+    if (calendarMonth === 17) {
+      setCalendarYear(prevYear => prevYear + 1);
+      setCalendarMonth(0);
+    } else {
+      setCalendarMonth(prevMonth => prevMonth + 1);
+    }
+  };
+  const goToPreviousMonth = () => {
+    if (calendarMonth === 0) {
+      setCalendarYear(prevYear => prevYear - 1);
+      setCalendarMonth(17);
+    } else {
+      setCalendarMonth(prevMonth => prevMonth - 1);
+    }
+  };
   const goToNextYear = () => setCalendarYear(y => y + 1);
   const goToPreviousYear = () => setCalendarYear(y => (y > 1 ? y - 1 : 1));
 
@@ -95,7 +104,7 @@ const CalendarSection = React.forwardRef(({ T, currentMartianDate, isAside = fal
           selectedMartianDate={selectedMartianDate}
           isAside={isAside}
         />
-        {selectedMartianDate && !isAside && (
+        {selectedMartianDate && (
           <div className="mt-4 p-4 bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl text-center">
             <p className="text-lg font-bold">Sol {selectedMartianDate.sol} de {MONTH_NAMES[selectedMartianDate.month].es}, Año {selectedMartianDate.year}</p>
             <p className="text-md text-white/70">Corresponde a (UTC):</p>

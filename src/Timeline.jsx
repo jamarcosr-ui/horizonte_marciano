@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useEffect } from "react";
 
-const CATS = ["Todos", "Misiones", "Ciencia", "Industria", "Historia", "Futuro"];
+// const CATS = ["Todos", "Misiones", "Ciencia", "Industria", "Historia", "Futuro"]; // REMOVED
 
 const fmtDate = (d) =>
   new Intl.DateTimeFormat("es-ES", { year: "numeric", month: "short", day: "2-digit" }).format(d);
@@ -10,28 +10,26 @@ const parseISO = (s) => {
   return isNaN(d) ? new Date() : d;
 };
 
-export default function Timeline({ events = [] }) {
-  const [filter, setFilter] = useState("Todos");
+export default function Timeline({ events = [], T }) { // NEW: Add T prop
+  // const [filter, setFilter] = useState("Todos"); // REMOVED
   const [active, setActive] = useState(null);
   const railRef = useRef(null);
 
   const sorted = useMemo(
-    () => [...events].sort((a, b) => parseISO(a.dateEarth) - parseISO(b.dateEarth)),
+    () => [...events].sort((a, b) => parseISO(a.sort_date) - parseISO(b.sort_date)), // NEW
     [events]
   );
 
-  const filtered = useMemo(
-    () => sorted.filter((e) => filter === "Todos" || e.category === filter),
-    [sorted, filter]
-  );
+  const filtered = sorted; // NEW: No filtering for now
 
   // --- Lógica para el Navegador de Años ---
   const decades = useMemo(() => {
     if (sorted.length === 0) return [];
-    const firstYear = parseISO(sorted[0].dateEarth).getFullYear();
-    const lastYear = parseISO(sorted[sorted.length - 1].dateEarth).getFullYear();
-    const startDecade = Math.floor(firstYear / 10) * 10;
-    const endDecade = Math.floor(lastYear / 10) * 10;
+    // Use martian_year for calculating decades
+    const firstMartianYear = sorted[0].martian_year;
+    const lastMartianYear = sorted[sorted.length - 1].martian_year;
+    const startDecade = Math.floor(firstMartianYear / 10) * 10;
+    const endDecade = Math.floor(lastMartianYear / 10) * 10;
     const d = [];
     for (let i = startDecade; i <= endDecade; i += 10) {
         d.push(i);
@@ -41,8 +39,9 @@ export default function Timeline({ events = [] }) {
 
   const handleDecadeClick = (decade) => {
     const firstEventOfDecade = sorted.find(e => {
-        const year = parseISO(e.dateEarth).getFullYear();
-        return year >= decade && year < decade + 10;
+        // Use martian_year for finding events within the decade
+        const martianYear = e.martian_year;
+        return martianYear >= decade && martianYear < decade + 10;
     });
 
     if (firstEventOfDecade && railRef.current) {
@@ -77,27 +76,13 @@ export default function Timeline({ events = [] }) {
   return (
     <div className="mt-4">
       {/* Controles de Filtro */}
-      <div className="flex gap-2 mb-4">
-        {CATS.map((c) => (
-          <button
-            key={c}
-            className={`btn-chip px-3 py-1 text-xs rounded-full transition-colors duration-300 ${
-              filter === c
-                ? "bg-orange-500 text-black border-orange-400"
-                : "bg-white/5 border-white/10 hover:bg-white/10"
-            }`}
-            onClick={() => setFilter(c)}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
+      {/* REMOVED FILTER BUTTONS */}
 
       {/* Navegador de Años */}
       <div className="timeline-year-nav">
         {decades.map(decade => (
           <button key={decade} onClick={() => handleDecadeClick(decade)} className="timeline-year-btn">
-            {decade}s
+            Año Marciano {decade}s {/* Update button text */}
           </button>
         ))}
       </div>
@@ -110,8 +95,14 @@ export default function Timeline({ events = [] }) {
               <div className="timeline-node"></div>
               <div className="timeline-event-card">
                 <div className="timeline-event-card-inner">
-                  <p className="title">{e.title}</p>
-                  <p className="date">{fmtDate(parseISO(e.dateEarth))}</p>
+                  {/* Update title and date */}
+                  <p className="title">{T.lang === 'es' ? e.title_es : e.title_en}</p>
+                  <p className="date">
+                    {fmtDate(parseISO(e.sort_date))}
+                    {e.sol != null ? ` • Sol ${e.sol}` : ""}
+                    {e.martian_month != null ? ` • ${e.martian_month}` : ""}
+                    {e.martian_year != null ? ` • Año ${e.martian_year}` : ""}
+                  </p>
                 </div>
               </div>
             </div>
@@ -123,31 +114,23 @@ export default function Timeline({ events = [] }) {
       {active && (
         <div className="timeline-detail mt-4 p-4 rounded-2xl border border-white/10 bg-white/5">
           <div className="flex items-start gap-4">
-            {active.image && (
-              <img
-                src={active.image}
-                alt=""
-                className="w-28 h-28 object-cover rounded-xl border border-white/10"
-              />
-            )}
+            {/* active.image is not in timeline data, removed for now */}
             <div className="min-w-0">
+              {/* active.category is not in timeline data, use active.type instead */}
               <p className="text-xs uppercase tracking-widest text-orange-300/90">
-                {active.category}
+                {active.type === 'news' ? T.noticia : T.mision} {/* Use T for translation */}
               </p>
-              <h3 className="text-lg font-semibold">{active.title}</h3>
+              {/* Update title */}
+              <h3 className="text-lg font-semibold">{T.lang === 'es' ? active.title_es : active.title_en}</h3>
+              {/* Update date and add Martian date */}
               <p className="text-xs text-white/60">
-                {fmtDate(parseISO(active.dateEarth))}
+                {fmtDate(parseISO(active.sort_date))}
                 {active.sol != null ? ` • Sol ${active.sol}` : ""}
+                {active.martian_month != null ? ` • ${active.martian_month}` : ""}
+                {active.martian_year != null ? ` • Año ${active.martian_year}` : ""}
               </p>
-              {active.summary && <p className="mt-2 text-sm text-white/80">{active.summary}</p>}
-              {active.link && (
-                <a
-                  href={active.link}
-                  className="mt-2 inline-block text-sm font-medium text-orange-300 hover:text-orange-200"
-                >
-                  Leer más
-                </a>
-              )}
+              {/* active.summary is not in timeline data, removed for now */}
+              {/* active.link is not in timeline data, removed for now */}
             </div>
             <button
               onClick={() => setActive(null)}

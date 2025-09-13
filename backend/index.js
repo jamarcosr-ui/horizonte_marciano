@@ -61,6 +61,12 @@ app.get('/news', async (req, res) => {
   }
 });
 
+// Nueva ruta para obtener todas las etiquetas de noticias únicas
+app.get('/news/tags', async (req, res) => {
+  const tags = ["Todas", "Misiones", "Clima", "Tecnología", "Ciencia"];
+  res.json(tags);
+});
+
 // Nueva ruta para obtener una noticia por su ID
 app.get('/news/:id', async (req, res) => {
   const { id } = req.params;
@@ -120,6 +126,42 @@ app.get('/missions/:id', async (req, res) => {
   } catch (error) {
     console.error(`Error al obtener la misión con ID ${id}:`, error);
     res.status(500).send('❌ Error al obtener la misión.');
+  }
+});
+
+// Nueva ruta para obtener datos de la cronología
+app.get('/timeline', async (req, res) => {
+  try {
+    const client = await pool.connect();
+
+    // Fetch news items for timeline
+    const newsQuery = await client.query(
+      `SELECT id, title_es, title_en, date as sort_date, sol, martian_month, martian_year
+       FROM news
+       WHERE show_on_timeline = TRUE`
+    );
+    const newsItems = newsQuery.rows.map(item => ({ ...item, type: 'news' }));
+
+    // Fetch mission items for timeline
+    const missionsQuery = await client.query(
+      `SELECT id, name_es as title_es, name_en as title_en, date_start as sort_date, sol, martian_month, martian_year
+       FROM missions
+       WHERE show_on_timeline = TRUE`
+    );
+    const missionItems = missionsQuery.rows.map(item => ({ ...item, type: 'mission' }));
+
+    client.release();
+
+    // Combine and sort all timeline items
+    const timelineItems = [...newsItems, ...missionItems].sort((a, b) => {
+      // Ensure dates are treated as Date objects for comparison
+      return new Date(a.sort_date) - new Date(b.sort_date); // Sort ascending by date for timeline
+    });
+
+    res.json(timelineItems);
+  } catch (err) {
+    console.error('Error fetching timeline data:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

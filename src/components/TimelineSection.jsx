@@ -1,12 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react'; // Add imports
+import React, { useState, useRef, useEffect } from 'react';
 import SectionPill from './SectionPill';
 import Timeline from '../Timeline';
 
-const TimelineSection = React.forwardRef(({ T, timelineEvents }, ref) => {
-  // Fade-in logic
+const TimelineSection = React.forwardRef(({ T }, ref) => { // Removed timelineEvents prop
   const [isVisible, setVisible] = useState(false);
   const internalRef = useRef();
-  const domRef = ref || internalRef; // Use the passed ref or internal
+  const domRef = ref || internalRef;
+
+  const [timelineData, setTimelineData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(entries => {
@@ -30,13 +33,35 @@ const TimelineSection = React.forwardRef(({ T, timelineEvents }, ref) => {
     };
   }, [domRef]);
 
+  useEffect(() => {
+    const fetchTimelineData = async () => {
+      try {
+        const response = await fetch('http://localhost:3001/timeline');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        setTimelineData(data);
+      } catch (err) {
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTimelineData();
+  }, []); // Empty dependency array to fetch data once on mount
+
+  if (loading) return <section ref={domRef} className="section scroll-offset-header"><SectionPill>{T.timelineTitle}</SectionPill><p>Cargando cronología...</p></section>;
+  if (error) return <section ref={domRef} className="section scroll-offset-header"><SectionPill>{T.timelineTitle}</SectionPill><p>Error al cargar la cronología: {error.message}</p></section>;
+
   return (
     <section
-      ref={domRef} // Use domRef here
+      ref={domRef}
       className={`section scroll-offset-header fade-in-section ${isVisible ? 'is-visible' : ''}`}
     >
       <SectionPill>{T.timelineTitle}</SectionPill>
-      <Timeline events={timelineEvents} />
+      <Timeline events={timelineData} T={T} /> {/* Pass fetched data and T prop */}
     </section>
   );
 });
