@@ -30,6 +30,7 @@
     *   **Componente `Footer`:** Rediseñado para ser más visual, informativo y funcional, incluyendo enlaces relevantes y derechos de autor.
     *   **Desacoplamiento de Lógica:** Se separó la lógica del calendario y del conversor de fechas en hooks independientes (`useMartianCalendar`, `useMarsConverter`) para mejorar la modularidad, la reutilización del código y evitar conflictos.
     *   **Corrección de Diseño en `CalendarPage.jsx`:** Se ajustó el espaciado superior en la página del calendario (`CalendarPage.jsx`) añadiendo la clase `pt-20` al elemento `<section>`, resolviendo el problema de superposición del contenido con la barra de navegación.
+    *   **Mejora de Visibilidad en `CalendarPage.jsx`:** Se aumentó el tamaño de la fuente para los nombres del mes y el año en la página del calendario, cambiando la clase de `text-md` a `text-2xl` en el elemento `<h3>` para una mejor legibilidad.
 
 *   **Corrección de Errores y Refactorización:**
     *   **Error de Rutas en Backend:** Se solucionó un error crítico en `backend/index.js` donde la ruta genérica `/news/:id` interceptaba incorrectamente las llamadas a `/news/tags`. Se corrigió reordenando las rutas para dar prioridad a la más específica (`/news/tags`) antes que la genérica (`/news/:id`).
