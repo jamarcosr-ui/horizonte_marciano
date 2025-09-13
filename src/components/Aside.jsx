@@ -1,7 +1,7 @@
 import React from 'react';
 import SectionPill from './SectionPill';
 import { IconBolt, IconWind, IconThermo } from './Icons';
-import CalendarSection from './CalendarSection';
+import CalendarSection from './CalendarSection'; // Importar CalendarSection
 import MtcClock from './MtcClock'; // Importar el nuevo componente
 
 // Define los datos de los retos
