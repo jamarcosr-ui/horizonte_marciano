@@ -1,9 +1,115 @@
-function App() {
+// src/App.jsx
+import { useEffect, useRef, useState } from "react";
+import { Routes, Route } from "react-router-dom";
+import { IconLogo } from './components/Icons';
+import Footer from "./components/Footer";
+import Header from "./components/Header";
+import Hero from "./components/Hero";
+import KpiSection from "./components/KpiSection";
+import ScrollToTopButton from "./components/ScrollToTopButton";
+
+// Import pages
+import HomePage from "./pages/HomePage";
+import NewsListPage from "./pages/NewsListPage";
+import NewsDetailPage from "./pages/NewsDetailPage";
+import MissionsListPage from "./pages/MissionsListPage";
+import MissionDetailPage from "./pages/MissionDetailPage";
+import ConverterPage from "./pages/ConverterPage";
+
+// Import hooks
+import { useMartianCalendar } from "./hooks/useMartianCalendar";
+
+import "./index.css";
+
+// Data imports
+import timelineEvents from "./data/timeline.json";
+
+export default function App() {
+  const [lang, setLang] = useState("es");
+  const T = {
+    brand:         lang === "es" ? "Horizonte Marciano" : "Martian Horizon",
+    heroTitle:     lang === "es" ? "DESCUBRE MARTE Y SU TIEMPO" : "DISCOVER MARTIAN TIME",
+    heroLead:      lang === "es" ? "Calendario, misiones, mapa y futuro. Una puerta clara y didáctica al tiempo marciano." : "Calendar, missions, map and future. A clear, educational gateway to Martian time.",
+    ctaHero:       lang === "es" ? "Explorar calendario" : "Open calendar",
+    news:          lang === "es" ? "Noticias destacadas" : "Featured news",
+    readMore:      lang === "es" ? "Leer más" : "Read more",
+    timelineTitle: lang === "es" ? "Cronograma interactivo" : "Interactive timeline",
+    calendarTitle: lang === "es" ? "Calendario marciano" : "Martian calendar",
+    retos:         lang === "es" ? "Retos" : "Challenges",
+    missions:      lang === "es" ? "Misiones a Marte" : "Missions to Mars",
+    contact:       lang === "es" ? "Contacto" : "Contact",
+    home:          lang === "es" ? "Inicio" : "Home",
+    converter:     lang === "es" ? "Conversor" : "Converter",
+  };
+
+  const [active, setActive] = useState("Inicio");
+  const [showTop, setShowTop] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => {
+      setShowTop(window.scrollY > 300);
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const refs = {
+    refNews:       useRef(null),
+    refTimeline:   useRef(null),
+    refCalendar:   useRef(null),
+    refChallenges: useRef(null),
+    refMissions:   useRef(null),
+    refFooter:     useRef(null),
+  };
+
+  const sections = [
+    { id: T.timelineTitle, ref: refs.refTimeline },
+    { id: T.retos,         ref: refs.refChallenges },
+    { id: T.contact,       ref: refs.refFooter },
+  ];
+
+  const scrollTo = (ref) => ref?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const { martianInfo } = useMartianCalendar();
+
+  const getImage = (file) => `/images/${file}`;
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900">
-      <h1 className="text-4xl font-bold text-red-500">Hola Marte 🚀</h1>
-      <p className="mt-4 text-white">Tailwind está funcionando correctamente 🎉</p>
+    <div className="min-h-screen w-full text-white bg-background selection:bg-orange-500/30">
+      <Header
+        T={T}
+        lang={lang}
+        setLang={setLang}
+        active={active}
+        scrolled={scrolled}
+        sections={sections}
+      />
+
+      <Routes>
+        <Route path="/" element={
+          <>
+            <Hero T={T} lang={lang} scrollTo={scrollTo} refCalendar={refs.refCalendar} />
+            <KpiSection martianSol={martianInfo ? Math.floor(martianInfo.solTotal) : 0} />
+            <HomePage 
+              T={T} 
+              lang={lang} 
+              getImage={getImage} 
+              timelineEvents={timelineEvents} 
+              martianInfo={martianInfo} 
+              refs={refs} 
+            />
+          </>
+        } />
+        <Route path="/news" element={<NewsListPage T={T} lang={lang} />} />
+        <Route path="/news/:id" element={<NewsDetailPage T={T} lang={lang} />} />
+        <Route path="/missions" element={<MissionsListPage T={T} lang={lang} />} />
+        <Route path="/missions/:id" element={<MissionDetailPage T={T} lang={lang} />} />
+        <Route path="/converter" element={<ConverterPage T={T} />} />
+      </Routes>
+
+      <Footer ref={refs.refFooter} T={T} />
+      <ScrollToTopButton showTop={showTop} />
     </div>
-  )
+  );
 }
-export default App

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Conversor Tierra-Marte (Con Desfase y Números de Mes)</title>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap');
+
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 20px;
+  margin: 0;
+}
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px;
+}
+input, button {
+  padding: 10px;
+  margin: 10px;
+  width: 90%;
+  max-width: 400px;
+  font-size: 1em;
+}
+p, pre {
+  font-size: 1.1em;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  max-width: 100%;
+  margin: auto;
+  overflow-wrap: break-word;
+  text-align: center;
+}
+#relojUTC, #relojMTC {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  color: #222;
+}
+#relojUTC span, #relojMTC span {
+  font-size: 1.8em;
+  font-family: 'Orbitron', monospace;
+}
+#desfase {
+  font-weight: bold;
+}
+@media (max-width: 600px) {
+  h1 {
+    font-size: 1.4em;
+  }
+  input, button {
+    font-size: 1em;
+  }
+  p, pre {
+    font-size: 1em;
+  }
+  #relojUTC, #relojMTC {
+    font-size: 1.3em;
+  }
+}
+</style>
+</head>
+<body class="container">
+<h1>Conversor Tierra-Marte (Con Desfase y Números de Mes)</h1>
+<p id="relojUTC"></p>
+<p id="relojMTC"></p>
+<p>Selecciona la fecha terrestre (UTC):</p>
+<input id="fecha" type="date"/>
+<p>Selecciona la hora (UTC, con segundos):</p>
+<input id="hora" step="1" type="time"/>
+<button onclick="convertir()">Convertir</button>
+<pre id="resultado"></pre>
+<p id="desfase"></p>
+<script>const mesesMarcianos = [
+      "1. Acidalo", "2. Curioso", "3. Deimo", "4. Elyso", "5. Galo", "6. Hespero",
+      "7. Isido", "8. Korolo", "9. Luno", "10. Marinero", "11. Nilo", "12. Oppo",
+      "13. Phobo", "14. Ravo", "15. Schiapo", "16. Tharso", "17. Utopo", "18. Vikingo"
+    ];
+    const abreviaturas = [
+      "ACI", "CUR", "DEI", "ELY", "GAL", "HES", "ISI", "KOR", "LUN",
+      "MAR", "NIL", "OPP", "PHO", "RAV", "SCH", "THA", "UTO", "VIK"
+    ];
+
+    function calcularSolesDesdeInicioCalendario(hastaAno) {
+      let solesTotales = 0;
+      for (let year = 1; year <= hastaAno; year++) {
+        let soles = 18 * 37 + 2;
+        if (year % 2 !== 0) soles += 1;
+        if (year % 11 === 0) soles += 1;
+        if (year % 800 === 0) soles += 1;
+        solesTotales += soles;
+      }
+      return solesTotales;
+    }
+
+    function calcularFechaMarciana(solTotal) {
+      let year = 1;
+      let solsRestantes = solTotal;
+      while (true) {
+        let solsEnAno = 18 * 37 + 2;
+        if (year % 2 !== 0) solsEnAno += 1;
+        if (year % 11 === 0) solsEnAno += 1;
+        if (year % 800 === 0) solsEnAno += 1;
+        if (solsRestantes < solsEnAno) break;
+        solsRestantes -= solsEnAno;
+        year++;
+      }
+
+      const meses = new Array(18).fill(37);
+      meses[4] += 1;
+      meses[13] += 1;
+      if (year % 2 !== 0) meses[9] += 1;
+      if (year % 11 === 0) meses[0] += 1;
+      if (year % 800 === 0) meses[0] += 1;
+
+      let mes = 0;
+      while (solsRestantes >= meses[mes]) {
+        solsRestantes -= meses[mes];
+        mes++;
+      }
+
+      return {
+        year: year,
+        formatoCompleto: `${solsRestantes + 1} de ${mesesMarcianos[mes]} del año ${year}`,
+        formatoAbreviado: `${solsRestantes + 1}${abreviaturas[mes]}${year}`
+      };
+    }
+
+    function calcularDesfaseSoles(anoMarciano, solesMarcianosReales) {
+      const tropical = 668.5921;
+      const ideales = anoMarciano * tropical;
+      const calendario = calcularSolesDesdeInicioCalendario(anoMarciano);
+      const desfase = calendario - ideales;
+
+      const totalHoras = desfase * 24;
+      const horas = Math.trunc(totalHoras);
+      const minutos = Math.trunc((totalHoras - horas) * 60);
+      const segundos = Math.trunc((((totalHoras - horas) * 60) - minutos) * 60);
+
+      return `Desfase respecto al año tropical marciano:
+${desfase.toFixed(4)} soles (equivale a ${horas} h ${minutos} min ${segundos} s)`;
+    }
+
+    function actualizarRelojes() {
+      const ahora = new Date();
+      const opciones = { year: 'numeric', month: '2-digit', day: '2-digit',
+                         hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC', hour12: false };
+      document.getElementById('relojUTC').innerHTML = "Hora actual (UTC):<br><span>" + ahora.toLocaleString('es-ES', opciones).split(", ")[1] + "</span>";
+
+      const fechaReferencia = new Date('1955-04-11T19:21:30Z');
+      const msPorDia = 86400000;
+      const diferenciaMs = ahora.getTime() - fechaReferencia.getTime();
+      const diasDecimales = diferenciaMs / msPorDia;
+      const factorConversion = 1.0274912527;
+      const solesMarcianos = diasDecimales / factorConversion;
+      const fraccionSol = solesMarcianos - Math.floor(solesMarcianos);
+
+      const mtcHoras = Math.floor(fraccionSol * 24);
+      const mtcMinutos = Math.floor((fraccionSol * 24 - mtcHoras) * 60);
+      const mtcSegundos = Math.floor((((fraccionSol * 24 - mtcHoras) * 60) - mtcMinutos) * 60);
+
+      document.getElementById('relojMTC').innerHTML = "Hora actual en Marte (MTC):<br><span>" +
+String(mtcHoras).padStart(2,'0') + ":" +
+String(mtcMinutos).padStart(2,'0') + ":" +
+String(mtcSegundos).padStart(2,'0') + "</span>";
+    }
+
+    setInterval(actualizarRelojes, 1000);
+    actualizarRelojes();
+
+    function convertir() {
+      const fechaInput = document.getElementById('fecha').value;
+      const horaInput = document.getElementById('hora').value;
+      if (!fechaInput || !horaInput) {
+        document.getElementById('resultado').textContent = "Por favor, selecciona una fecha y una hora.";
+        return;
+      }
+
+      const fechaTerrestre = new Date(`${fechaInput}T${horaInput}Z`);
+      const fechaReferencia = new Date('1955-04-11T19:21:30Z');
+      const msPorDia = 86400000;
+      const diferenciaMs = fechaTerrestre - fechaReferencia;
+      const diasDecimales = diferenciaMs / msPorDia;
+      const factorConversion = 1.0274912527;
+      const solesMarcianos = diasDecimales / factorConversion;
+
+      const fechaMarciana = calcularFechaMarciana(Math.floor(solesMarcianos));
+      const fraccionSol = solesMarcianos - Math.floor(solesMarcianos);
+      const horasMarcianas = Math.floor(fraccionSol * 24);
+      const minutosMarcianas = Math.floor((fraccionSol * 24 - horasMarcianas) * 60);
+      const segundosMarcianas = Math.floor((((fraccionSol * 24 - horasMarcianas) * 60) - minutosMarcianas) * 60);
+
+      document.getElementById('resultado').textContent =
+        `Han pasado ${solesMarcianos.toFixed(6)} soles desde el origen.
+` +
+        `Hora marciana: ${String(horasMarcianas).padStart(2,'0')}:${String(minutosMarcianas).padStart(2,'0')}:${String(segundosMarcianas).padStart(2,'0')}
+` +
+        `Fecha marciana completa: ${fechaMarciana.formatoCompleto}
+` +
+        `Fecha marciana abreviada: ${fechaMarciana.formatoAbreviado}`;
+
+      const textoDesfase = calcularDesfaseSoles(fechaMarciana.year, solesMarcianos);
+      const desfaseElem = document.getElementById('desfase');
+      desfaseElem.textContent = textoDesfase;
+      const valorNumerico = parseFloat(textoDesfase.match(/-?\d+\.\d+/)[0]);
+      desfaseElem.style.color = valorNumerico < 0 ? "red" : "green";
+    }
+
+function calcularDesfaseSoles(anoMarciano, solesMarcianosReales) {
+      const tropical = 668.5921;
+      const ideales = anoMarciano * tropical;
+      const calendario = calcularSolesDesdeInicioCalendario(anoMarciano);
+      const desfase = calendario - ideales;
+
+      const totalHoras = Math.abs(desfase * 24);
+      const horas = Math.trunc(totalHoras);
+      const minutos = Math.trunc((totalHoras - horas) * 60);
+      const segundos = Math.trunc((((totalHoras - horas) * 60) - minutos) * 60);
+
+      const estado = desfase < 0 ? "retrasado" : "adelantado";
+      return `El calendario va ${estado} ${horas} horas, ${minutos} minutos y ${segundos} segundos respecto al año tropical marciano.`;
+    }
+
+function calcularSolesDesdeInicioCalendarioExacto(hastaAno) {
+  let total = 0;
+  for (let year = 1; year <= hastaAno; year++) {
+    let soles = 18 * 37 + 2; // 666 base
+    if (year % 2 !== 0) soles += 1;
+    if (year % 11 === 0) soles += 1;
+    if (year % 800 === 0) soles += 1;
+    total += soles;
+  }
+  return total;
+}
+
+function calcularDesfaseSoles(anoMarciano, solesMarcianosReales) {
+  const tropical = 668.5921;
+  const ideales = anoMarciano * tropical;
+  const calendario = calcularSolesDesdeInicioCalendarioExacto(anoMarciano);
+  const desfase = calendario - ideales;
+
+  const totalHoras = Math.abs(desfase * 24);
+  const horas = Math.trunc(totalHoras);
+  const minutos = Math.trunc((totalHoras - horas) * 60);
+  const segundos = Math.trunc((((totalHoras - horas) * 60) - minutos) * 60);
+
+  const estado = desfase < 0 ? "retrasado" : "adelantado";
+  return `El calendario va ${estado} ${horas} horas, ${minutos} minutos y ${segundos} segundos respecto al año tropical marciano.`;
+}</script>
+</body>
+</html>

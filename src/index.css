@@ -1,3 +1,146 @@
 @tailwind base;
 @tailwind components;
+
+/* === Utilidades personalizadas (antes en ui.css) === */
+@layer components {
+  /* ... tus clases (btn, nav, hero, etc.) ... */
+
+  /* HERO con background desde /public/images */
+  .hero-bg {
+    background-image: url("/images/mars-sunset.png");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+
+    /* suavizado/estabilidad */
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+  }
+
+  /* === Timeline Gráfico === */
+  .timeline-container {
+    @apply w-full overflow-x-auto py-12;
+    scroll-behavior: smooth;
+  }
+
+  /* Navegador de Años */
+  .timeline-year-nav {
+    @apply flex justify-center gap-2 flex-wrap mb-4;
+  }
+  .timeline-year-btn {
+    @apply px-3 py-1 text-xs rounded-full transition-colors duration-200;
+    @apply bg-white/5 border border-white/10 hover:bg-white/20;
+  }
+  .timeline-year-btn.active {
+    @apply bg-brand text-white border-brand-dark;
+  }
+
+  .timeline-rail-graphical {
+    @apply relative flex items-center;
+    min-width: 100%; /* Asegura que la línea se extienda */
+    height: 200px; /* Altura para dar espacio arriba y abajo */
+  }
+
+  /* La línea de tiempo central */
+  .timeline-rail-graphical::before {
+    content: '';
+    @apply absolute top-1/2 left-0 w-full h-0.5 bg-white/20;
+    transform: translateY(-50%);
+  }
+
+  .timeline-event {
+    @apply relative flex-shrink-0 w-48;
+  }
+
+  /* Nodo en la línea de tiempo */
+  .timeline-node {
+    @apply absolute top-1/2 left-1/2 w-3 h-3 rounded-full bg-secondary transition-transform;
+    transform: translate(-50%, -50%);
+  }
+
+  .timeline-event:hover .timeline-node {
+    @apply scale-150;
+  }
+
+  /* Tarjeta del evento */
+  .timeline-event-card {
+    @apply absolute left-1/2 w-full px-2 transition-transform duration-300;
+    transform: translateX(-50%);
+  }
+
+  .timeline-event-card-inner {
+    @apply p-3 rounded-lg bg-surface/80 backdrop-blur-lg border border-white/10 text-center cursor-pointer;
+  }
+
+  .timeline-event-card-inner:hover {
+    @apply ring-2 ring-brand-light;
+  }
+
+  .timeline-event-card .title {
+    @apply text-sm font-bold text-primary;
+  }
+
+  .timeline-event-card .date {
+    @apply text-xs text-white/60;
+  }
+
+  /* Posicionamiento alternado */
+  .timeline-event:nth-child(odd) .timeline-event-card {
+    @apply bottom-full mb-4;
+  }
+
+  .timeline-event:nth-child(even) .timeline-event-card {
+    @apply top-full mt-4;
+  }
+
+  /* Línea conectora del nodo a la tarjeta */
+  .timeline-event-card::before {
+    content: '';
+    @apply absolute left-1/2 w-0.5 h-4 bg-white/20;
+    transform: translateX(-50%);
+  }
+
+  .timeline-event:nth-child(odd) .timeline-event-card::before {
+    @apply top-full;
+  }
+
+  .timeline-event:nth-child(even) .timeline-event-card::before {
+    @apply bottom-full;
+  }
+
+  /* Scrollbar Personalizado para el Timeline */
+  .timeline-container::-webkit-scrollbar {
+    height: 8px;
+  }
+  .timeline-container::-webkit-scrollbar-track {
+    @apply bg-surface rounded-lg;
+  }
+  .timeline-container::-webkit-scrollbar-thumb {
+    @apply bg-brand rounded-lg;
+  }
+  .timeline-container::-webkit-scrollbar-thumb:hover {
+    @apply bg-brand-light;
+  }
+}
+
+@layer components {
+  .fade-in-section {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+  }
+
+  .fade-in-section.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @tailwind utilities;
+
+@layer utilities {
+  .scroll-offset-header {
+    scroll-margin-top: 112px;
+  }
+}

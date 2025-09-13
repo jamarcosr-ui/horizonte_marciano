@@ -1,0 +1,30 @@
+
+[
+  {
+    "id": 1,
+    "title": "Avances en la habitabilidad marciana",
+    "tag": "Misiones",
+    "date": "Sol 57741 • 2024",
+    "hero": true,
+    "imageFile": "noticia1.jpg",
+    "excerpt": "Investigación reciente sobre hábitats en Marte."
+  },
+  {
+    "id": 2,
+    "title": "Nuevos datos sobre el clima marciano",
+    "tag": "Clima",
+    "date": "Sol 52760 • 2026",
+    "hero": false,
+    "imageFile": "mars-sunset.jpg",
+    "excerpt": "Estudio actualizado sobre los patrones climáticos marcianos."
+  },
+  {
+    "id": 3,
+    "title": "Preparativos para próxima misión a Marte",
+    "tag": "Misiones",
+    "date": "Sol 52761 • 2026",
+    "hero": false,
+    "imageFile": "mars-sunset.png",
+    "excerpt": "Se ultiman detalles logísticos y técnicos de la siguiente misión."
+  }
+]
