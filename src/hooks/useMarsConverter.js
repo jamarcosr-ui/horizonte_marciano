@@ -1,9 +1,11 @@
+
 // Este hook se encarga exclusivamente de la lógica del conversor de fechas.
 import { useState, useEffect } from 'react';
 
-// --- Lógica Central Duplicada ---
-const EARTH_EPOCH = new Date('1955-04-11T19:21:30Z');
+// --- Lógica Central de Conversión de Fechas ---
+
 const SOL_TO_EARTH_DAY_RATIO = 1.0274912527;
+const MS_IN_A_DAY = 86400000;
 
 export const MONTH_NAMES = [
   { es: 'Acidalo', en: 'Acidalia', abbr: 'ACI' },
@@ -42,43 +44,6 @@ export const getMonthLength = (year, monthIndex) => {
   return length;
 };
 
-export const getMartianDate = (earthDateUTC) => {
-  const msSinceEpoch = earthDateUTC.getTime() - EARTH_EPOCH.getTime();
-  const earthDaysSinceEpoch = msSinceEpoch / (1000 * 60 * 60 * 24);
-  const solTotal = earthDaysSinceEpoch / SOL_TO_EARTH_DAY_RATIO;
-  let currentSol = solTotal;
-  let martianYear = 1;
-  while (currentSol >= getYearLength(martianYear)) {
-    currentSol -= getYearLength(martianYear);
-    martianYear++;
-  }
-  if (solTotal < 0) {
-    currentSol = 0;
-    martianYear = 1;
-  }
-  const solOfYear = Math.floor(currentSol) + 1;
-  let martianMonthIndex = 0;
-  let solsInPreviousMonths = 0;
-  while (solOfYear > solsInPreviousMonths + getMonthLength(martianYear, martianMonthIndex)) {
-    solsInPreviousMonths += getMonthLength(martianYear, martianMonthIndex);
-    martianMonthIndex++;
-  }
-  const martianDay = solOfYear - solsInPreviousMonths;
-  const solFraction = solTotal - Math.floor(solTotal);
-  const totalSecondsMTC = Math.round(solFraction * 24 * 3600);
-  const hoursMTC = Math.floor(totalSecondsMTC / 3600);
-  const minutesMTC = Math.floor((totalSecondsMTC % 3600) / 60);
-  const secondsMTC = Math.round((solFraction * 24 * 3600) % 60);
-  const martianTime = `${String(hoursMTC).padStart(2, '0')}:${String(minutesMTC).padStart(2, '0')}:${String(secondsMTC).padStart(2, '0')}`;
-  return {
-    solTotal,
-    martianTime,
-    martianYear,
-    martianMonth: martianMonthIndex,
-    martianDay,
-  };
-};
-
 export const getSolsSinceMartianEpoch = (year, monthIndex, day) => {
   let totalSols = 0;
   for (let y = 1; y < year; y++) {
@@ -91,27 +56,84 @@ export const getSolsSinceMartianEpoch = (year, monthIndex, day) => {
   return totalSols;
 };
 
-export const getEarthDate = (martianYear, martianMonthIndex, martianDay, martianTime) => {
-  let solsInPreviousYears = 0;
-  for (let y = 1; y < martianYear; y++) {
-    solsInPreviousYears += getYearLength(y);
+// --- Nueva Lógica Basada en la Referencia del Usuario ---
+
+const REFERENCE_EARTH_DATE = new Date(Date.UTC(2000, 0, 6, 0, 0, 0)); // Jan 6, 2000
+const REFERENCE_MARS_YEAR = 24;
+const REFERENCE_MARS_MONTH = 14; // Schiaparelli
+const REFERENCE_MARS_DAY = 6;
+const REFERENCE_MARS_SOLS = getSolsSinceMartianEpoch(REFERENCE_MARS_YEAR, REFERENCE_MARS_MONTH, REFERENCE_MARS_DAY);
+
+
+export const getMartianDate = (earthDateUTC) => {
+  const msSinceEpoch = earthDateUTC.getTime() - REFERENCE_EARTH_DATE.getTime();
+  const earthDaysSinceEpoch = msSinceEpoch / MS_IN_A_DAY;
+  const solsSinceEpoch = earthDaysSinceEpoch / SOL_TO_EARTH_DAY_RATIO;
+  
+  const solTotal = REFERENCE_MARS_SOLS + solsSinceEpoch;
+
+  let currentSol = solTotal;
+  let martianYear = 1;
+  while (currentSol >= getYearLength(martianYear)) {
+    currentSol -= getYearLength(martianYear);
+    martianYear++;
   }
+  if (solTotal < 0) {
+    currentSol = 0;
+    martianYear = 1;
+  }
+
+  const solOfYear = Math.floor(currentSol) + 1;
+  let martianMonthIndex = 0;
   let solsInPreviousMonths = 0;
-  for (let m = 0; m < martianMonthIndex; m++) {
-    solsInPreviousMonths += getMonthLength(martianYear, m);
+  while (solOfYear > solsInPreviousMonths + getMonthLength(martianYear, martianMonthIndex)) {
+    solsInPreviousMonths += getMonthLength(martianYear, martianMonthIndex);
+    martianMonthIndex++;
   }
-  const solOfYear = solsInPreviousMonths + martianDay - 1;
-  const solTotal = solsInPreviousYears + solOfYear;
+
+  const martianDay = solOfYear - solsInPreviousMonths;
+  const solFraction = solTotal - Math.floor(solTotal);
+  const totalSecondsMTC = Math.round(solFraction * 24 * 3600);
+  const hoursMTC = Math.floor(totalSecondsMTC / 3600);
+  const remainingSecondsAfterHours = totalSecondsMTC % 3600;
+  const minutesMTC = Math.floor(remainingSecondsAfterHours / 60);
+  const secondsMTC = remainingSecondsAfterHours % 60;
+  const martianTime = `${String(hoursMTC).padStart(2, '0')}:${String(minutesMTC).padStart(2, '0')}:${String(secondsMTC).padStart(2, '0')}`;
+  
+  return {
+    solTotal,
+    martianTime,
+    martianYear,
+    martianMonth: martianMonthIndex,
+    martianDay,
+  };
+};
+
+export const getEarthDateObject = (martianYear, martianMonthIndex, martianDay) => {
+  const totalSols = getSolsSinceMartianEpoch(martianYear, martianMonthIndex, martianDay);
+  const solsSinceEpoch = totalSols - REFERENCE_MARS_SOLS;
+  const earthDaysSinceEpoch = solsSinceEpoch * SOL_TO_EARTH_DAY_RATIO;
+  const msSinceEpoch = earthDaysSinceEpoch * MS_IN_A_DAY;
+  return new Date(REFERENCE_EARTH_DATE.getTime() + msSinceEpoch);
+};
+
+export const getEarthDate = (martianYear, martianMonthIndex, martianDay, martianTime) => {
+  const totalSols = getSolsSinceMartianEpoch(martianYear, martianMonthIndex, martianDay);
   const [hours, minutes, seconds] = martianTime.split(':').map(Number);
   const solFraction = (hours * 3600 + minutes * 60 + seconds) / (24 * 3600);
-  const totalSolsSinceEpoch = solTotal + solFraction;
-  const earthDaysSinceEpoch = totalSolsSinceEpoch * SOL_TO_EARTH_DAY_RATIO;
-  const earthDateUTC = new Date(EARTH_EPOCH.getTime() + earthDaysSinceEpoch * 24 * 60 * 60 * 1000);
+  
+  const solsSinceEpoch = (totalSols + solFraction) - REFERENCE_MARS_SOLS;
+  const earthDaysSinceEpoch = solsSinceEpoch * SOL_TO_EARTH_DAY_RATIO;
+  const msSinceEpoch = earthDaysSinceEpoch * MS_IN_A_DAY;
+  const earthDateUTC = new Date(REFERENCE_EARTH_DATE.getTime() + msSinceEpoch);
+
   return {
     earthDate: earthDateUTC.toISOString().slice(0, 10),
     earthTime: earthDateUTC.toISOString().slice(11, 19),
   };
 };
+
+// --- Hook para el componente Conversor ---
 
 export const useMarsConverter = () => {
   const today = new Date();
@@ -120,11 +142,13 @@ export const useMarsConverter = () => {
   const [earthDay, setEarthDay] = useState(today.getDate());
   const [earthTime, setEarthTime] = useState('12:00:00');
   const [convertedMartianDate, setConvertedMartianDate] = useState(null);
-  const [martianYear, setMartianYear] = useState(1);
-  const [martianMonth, setMartianMonth] = useState(0);
-  const [martianDay, setMartianDay] = useState(1);
+  
+  const [martianYear, setMartianYear] = useState(REFERENCE_MARS_YEAR);
+  const [martianMonth, setMartianMonth] = useState(REFERENCE_MARS_MONTH);
+  const [martianDay, setMartianDay] = useState(REFERENCE_MARS_DAY);
   const [martianTime, setMartianTime] = useState('12:00:00');
   const [convertedEarthDate, setConvertedEarthDate] = useState(null);
+  
   const [conversionMode, setConversionMode] = useState('earthToMars');
 
   const handleConvert = () => {

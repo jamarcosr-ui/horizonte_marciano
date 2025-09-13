@@ -42,6 +42,11 @@ const Header = ({ T, lang, setLang, active, scrolled, sections }) => {
             {T.converter}
             <span className={`nav-underline ${location.pathname.startsWith('/converter') ? "w-full" : "w-0"}`} />
           </Link>
+          {/* New: Calendar Link */}
+          <Link to="/calendar" className={`nav-link uppercase ${location.pathname.startsWith('/calendar') ? "text-orange-300" : ""}`}>
+            {T.calendarTitle}
+            <span className={`nav-underline ${location.pathname.startsWith('/calendar') ? "w-full" : "w-0"}`} />
+          </Link>
 
           {isHomePage && sections.filter(s => s.id !== T.news && s.id !== T.home && s.id !== T.missions).map(s => (
             <button

@@ -15,6 +15,7 @@ import NewsDetailPage from "./pages/NewsDetailPage";
 import MissionsListPage from "./pages/MissionsListPage";
 import MissionDetailPage from "./pages/MissionDetailPage";
 import ConverterPage from "./pages/ConverterPage";
+import CalendarPage from "./pages/CalendarPage"; // New: Import CalendarPage
 
 // Import hooks
 import { useMartianCalendar } from "./hooks/useMartianCalendar";
@@ -56,7 +57,6 @@ export default function App() {
   const refs = {
     refNews:       useRef(null),
     refTimeline:   useRef(null),
-    refCalendar:   useRef(null),
     refChallenges: useRef(null),
     refMissions:   useRef(null),
     refFooter:     useRef(null),
@@ -88,7 +88,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={
           <>
-            <Hero T={T} lang={lang} scrollTo={scrollTo} refCalendar={refs.refCalendar} />
+            <Hero T={T} lang={lang} scrollTo={scrollTo} />
             <KpiSection martianSol={martianInfo ? Math.floor(martianInfo.solTotal) : 0} />
             <HomePage 
               T={T} 
@@ -104,6 +104,7 @@ export default function App() {
         <Route path="/missions" element={<MissionsListPage T={T} lang={lang} />} />
         <Route path="/missions/:id" element={<MissionDetailPage T={T} lang={lang} />} />
         <Route path="/converter" element={<ConverterPage T={T} />} />
+        <Route path="/calendar" element={<CalendarPage T={T} />} /> {/* New: CalendarPage Route */}
       </Routes>
 
       <Footer ref={refs.refFooter} T={T} />

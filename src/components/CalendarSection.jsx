@@ -1,6 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import SectionPill from './SectionPill';
-import { MONTH_NAMES, getMonthLength, getSolsSinceMartianEpoch, getEarthDate } from '../hooks/useMartianCalendar';
+import { 
+  MONTH_NAMES, 
+  getMonthLength, 
+  getSolsSinceMartianEpoch, 
+  getEarthDate, 
+  getEarthDateObject 
+} from '../hooks/useMarsConverter';
+import { isCoincidenceDay, getCoincidenceTime } from '../hooks/useCoincidence';
 
 const Calendar = ({ year, month, day, currentMartianYear, currentMartianMonth, goToNextMonth, goToPreviousMonth, goToNextYear, goToPreviousYear, onSolClick, selectedMartianDate, isAside }) => {
   const solsInMonth = getMonthLength(year, month);
@@ -12,18 +19,25 @@ const Calendar = ({ year, month, day, currentMartianYear, currentMartianMonth, g
     const emptySols = Array.from({ length: startOffset }, (_, i) => (
       <div key={`empty-${i}`} className={`${isAside ? 'h-10' : 'h-24'} p-1 border-t border-l border-white/10`}></div>
     ));
-    const solElements = sols.map((sol) => (
-      <div
-        key={sol}
-        className={`${isAside ? 'h-10 text-xs' : 'h-24'} p-1 border-t border-l border-white/10 flex flex-col items-center justify-center cursor-pointer transition-all duration-200
-          ${sol === day && year === currentMartianYear && month === currentMartianMonth ? 'bg-brand text-white' : 'hover:bg-white/10'}
-          ${selectedMartianDate && selectedMartianDate.year === year && selectedMartianDate.month === month && selectedMartianDate.sol === sol ? 'ring-2 ring-brand-light' : ''}
-        `}
-        onClick={() => onSolClick(year, month, sol)}
-      >
-        <span className={`${isAside ? 'text-sm' : 'text-2xl'} font-bold`}>{sol}</span>
-      </div>
-    ));
+    const solElements = sols.map((sol) => {
+      const earthDate = getEarthDateObject(year, month, sol);
+      const isCoincidence = isCoincidenceDay(earthDate);
+
+      return (
+        <div
+          key={sol}
+          className={`${isAside ? 'h-10 text-xs' : 'h-24'} p-1 border-t border-l border-white/10 flex flex-col items-center justify-center cursor-pointer transition-all duration-200
+            ${sol === day && year === currentMartianYear && month === currentMartianMonth ? 'bg-brand text-white' : 'hover:bg-white/10'}
+            ${selectedMartianDate && selectedMartianDate.year === year && selectedMartianDate.month === month && selectedMartianDate.sol === sol ? 'ring-2 ring-brand-light' : ''}
+            ${isCoincidence ? 'bg-green-500/20' : ''}
+          `}
+          onClick={() => onSolClick(year, month, sol)}
+          title={isCoincidence ? "Día de coincidencia horaria" : ""}
+        >
+          <span className={`${isAside ? 'text-sm' : 'text-2xl'} font-bold`}>{sol}</span>
+        </div>
+      );
+    });
     return [...emptySols, ...solElements];
   };
 
@@ -55,8 +69,7 @@ const CalendarSection = React.forwardRef(({ T, currentMartianDate, isAside = fal
   const [calendarMonth, setCalendarMonth] = useState(currentMartianDate ? currentMartianDate.martianMonth : 0);
   const [selectedMartianDate, setSelectedMartianDate] = useState(null);
   const [convertedEarthDateRange, setConvertedEarthDateRange] = useState(null);
-
-  
+  const [coincidenceTime, setCoincidenceTime] = useState(null);
 
   const goToNextMonth = () => {
     if (calendarMonth === 17) {
@@ -79,9 +92,20 @@ const CalendarSection = React.forwardRef(({ T, currentMartianDate, isAside = fal
 
   const handleSolClick = (year, month, sol) => {
     setSelectedMartianDate({ year, month, sol });
+    setCoincidenceTime(null);
+
+    // Calculate and set Earth date range for the selected sol
     const earthInfoStart = getEarthDate(year, month, sol, "00:00:00");
     const earthInfoEnd = getEarthDate(year, month, sol, "23:59:59");
     setConvertedEarthDateRange({ start: `${earthInfoStart.earthDate} ${earthInfoStart.earthTime}`, end: `${earthInfoEnd.earthDate} ${earthInfoEnd.earthTime}` });
+
+    // Check for and calculate coincidence time
+    const earthDateAtSolStart = getEarthDateObject(year, month, sol);
+    const coincidenceDate = getCoincidenceTime(earthDateAtSolStart);
+    if (coincidenceDate) {
+      const timeString = coincidenceDate.toUTCString().match(/(\d{2}:\d{2}:\d{2})/)[0];
+      setCoincidenceTime(timeString);
+    }
   };
 
   if (!currentMartianDate) return null;
@@ -105,10 +129,19 @@ const CalendarSection = React.forwardRef(({ T, currentMartianDate, isAside = fal
           isAside={isAside}
         />
         {selectedMartianDate && (
-          <div className="mt-4 p-4 bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl text-center">
-            <p className="text-lg font-bold">Sol {selectedMartianDate.sol} de {MONTH_NAMES[selectedMartianDate.month].es}, Año {selectedMartianDate.year}</p>
-            <p className="text-md text-white/70">Corresponde a (UTC):</p>
-            <p className="text-md text-white/70">{convertedEarthDateRange.start} - {convertedEarthDateRange.end}</p>
+          <div className="mt-4 p-4 bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl text-center space-y-2">
+            <div>
+              <p className="text-lg font-bold">Sol {selectedMartianDate.sol} de {MONTH_NAMES[selectedMartianDate.month].es}, Año {selectedMartianDate.year}</p>
+              <p className="text-md text-white/70">Corresponde a (UTC):</p>
+              <p className="text-sm text-white/70">{convertedEarthDateRange.start} - {convertedEarthDateRange.end}</p>
+            </div>
+            {coincidenceTime && (
+              <div className="pt-2 border-t border-green-500/30">
+                <p className="text-md font-bold text-green-400">¡Día de Coincidencia Horaria!</p>
+                <p className="text-sm text-white/80">La hora coincide exactamente a las:</p>
+                <p className="text-xl font-mono text-green-300">{coincidenceTime}</p>
+              </div>
+            )}
           </div>
         )}
       </div>
