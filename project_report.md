@@ -59,6 +59,11 @@
     *   **Endpoint de Login:** `/auth/login` permite a los administradores autenticarse con un nombre de usuario y contraseña.
     *   **Protección de Rutas:** Se ha creado un middleware `authenticateToken` para proteger rutas específicas, asegurando que solo los usuarios autenticados puedan acceder a ellas.
     *   **Usuario de Ejemplo:** Se ha configurado un usuario administrador de ejemplo (`admin`/`password`) con su contraseña hasheada para pruebas iniciales.
+*   **Autenticación de Administrador (Frontend):** Se ha implementado la interfaz de usuario y la lógica del lado del cliente para la autenticación de administradores.
+    *   **Página de Login:** Se creó `AdminLoginPage.jsx` para manejar el inicio de sesión del administrador.
+    *   **Contexto de Autenticación:** `AuthContext.jsx` gestiona el estado de autenticación (`isAuthenticated`) y proporciona funciones de `login` y `logout` a toda la aplicación.
+    *   **Rutas Protegidas:** Se implementó `ProtectedRoute.jsx` para asegurar que solo los usuarios autenticados puedan acceder a las rutas del panel de administración, redirigiendo a la página de login si no están autenticados.
+    *   **Integración:** `axios` se utiliza para las llamadas a la API de autenticación, y `react-router-dom` gestiona la navegación y las rutas protegidas.
 
 ## 4. Próximos Pasos / Áreas para Futuro Trabajo:
 

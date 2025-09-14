@@ -16,6 +16,8 @@ import MissionsListPage from "./pages/MissionsListPage";
 import MissionDetailPage from "./pages/MissionDetailPage";
 import ConverterPage from "./pages/ConverterPage";
 import CalendarPage from "./pages/CalendarPage"; // New: Import CalendarPage
+import AdminLoginPage from "./pages/AdminLoginPage"; // Import AdminLoginPage
+import ProtectedRoute from "./components/ProtectedRoute"; // Import ProtectedRoute
 
 // Import hooks
 import { useMartianCalendar } from "./hooks/useMartianCalendar";
@@ -105,6 +107,8 @@ export default function App() {
         <Route path="/missions/:id" element={<MissionDetailPage T={T} lang={lang} />} />
         <Route path="/converter" element={<ConverterPage T={T} />} />
         <Route path="/calendar" element={<CalendarPage T={T} />} /> {/* New: CalendarPage Route */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute><div>Admin Dashboard (Protected)</div></ProtectedRoute>} /> {/* Placeholder for Admin Dashboard */}
       </Routes>
 
       <Footer ref={refs.refFooter} T={T} />
