@@ -96,7 +96,7 @@
 
 *   **Refactorización y Mejoras Técnicas:**
     *   **Centralizar URL de la API:** La URL del backend (`http://localhost:3001`) ha sido centralizada en la variable de entorno `VITE_API_URL` en el fichero `.env` del proyecto, y los componentes del frontend (`AdminLoginPage.jsx`, `AdminNewsPage.jsx`, `AdminMissionsPage.jsx`) han sido actualizados para utilizar esta variable.
-    *   **Limpieza de Datos Estáticos:** Eliminar los ficheros `.json` (`news.json`, `missions.json`, `timeline.json`) de la carpeta `src/data/`, ya que han sido completamente reemplazados por la API del backend. *Esta tarea aún está pendiente de implementación.* 
+    *   **Limpieza de Datos Estáticos:** Los ficheros `.json` (`news.json`, `missions.json`, `timeline.json`) de la carpeta `src/data/` han sido eliminados, ya que han sido completamente reemplazados por la API del backend. 
 
 *   **Mejoras de Funcionalidad:**
     *   **Búsqueda y Filtrado:** Implementar la lógica de búsqueda y filtrado en el lado del servidor para que sea más eficiente, en lugar de filtrar solo los datos visibles en el cliente.
