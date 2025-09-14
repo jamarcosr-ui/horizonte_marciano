@@ -19,6 +19,7 @@ import CalendarPage from "./pages/CalendarPage"; // New: Import CalendarPage
 import AdminLoginPage from "./pages/AdminLoginPage"; // Import AdminLoginPage
 import AdminDashboardPage from "./pages/AdminDashboardPage"; // Import AdminDashboardPage
 import AdminNewsPage from "./pages/AdminNewsPage"; // Import AdminNewsPage
+import AdminMissionsPage from "./pages/AdminMissionsPage"; // Import AdminMissionsPage
 import ProtectedRoute from "./components/ProtectedRoute"; // Import ProtectedRoute
 
 // Import hooks
@@ -112,6 +113,7 @@ export default function App() {
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboardPage /></ProtectedRoute>} /> {/* Admin Dashboard */}
         <Route path="/admin/news" element={<ProtectedRoute><AdminNewsPage /></ProtectedRoute>} /> {/* Admin News Management */}
+        <Route path="/admin/missions" element={<ProtectedRoute><AdminMissionsPage /></ProtectedRoute>} /> {/* Admin Missions Management */}
       </Routes>
 
       <Footer ref={refs.refFooter} T={T} />

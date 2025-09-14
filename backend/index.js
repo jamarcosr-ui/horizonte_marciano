@@ -244,6 +244,75 @@ app.get('/missions/:id', async (req, res) => {
   }
 });
 
+// Rutas de administración para misiones (protegidas)
+// Obtener todas las misiones (para administración)
+app.get('/admin/missions', authenticateToken, async (req, res) => {
+  try {
+    const client = await pool.connect();
+    const result = await client.query('SELECT * FROM missions ORDER BY date_start DESC');
+    client.release();
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error al obtener todas las misiones para administración:', error);
+    res.status(500).send('❌ Error al obtener misiones para administración.');
+  }
+});
+
+// Crear una nueva misión
+app.post('/admin/missions', authenticateToken, async (req, res) => {
+  const { name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline } = req.body;
+  try {
+    const client = await pool.connect();
+    const result = await client.query(
+      'INSERT INTO missions (name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
+      [name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline]
+    );
+    client.release();
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error al crear una nueva misión:', error);
+    res.status(500).send('❌ Error al crear la misión.');
+  }
+});
+
+// Actualizar una misión existente
+app.put('/admin/missions/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const { name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline } = req.body;
+  try {
+    const client = await pool.connect();
+    const result = await client.query(
+      'UPDATE missions SET name_es = $1, name_en = $2, description_es = $3, description_en = $4, image_url = $5, date_start = $6, date_end = $7, status = $8, show_on_timeline = $9 WHERE id = $10 RETURNING *',
+      [name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline, id]
+    );
+    client.release();
+    if (result.rows.length === 0) {
+      return res.status(404).send('Misión no encontrada');
+    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(`Error al actualizar la misión con ID ${id}:`, error);
+    res.status(500).send('❌ Error al actualizar la misión.');
+  }
+});
+
+// Eliminar una misión
+app.delete('/admin/missions/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const client = await pool.connect();
+    const result = await client.query('DELETE FROM missions WHERE id = $1 RETURNING *', [id]);
+    client.release();
+    if (result.rows.length === 0) {
+      return res.status(404).send('Misión no encontrada');
+    }
+    res.status(204).send(); // No Content
+  } catch (error) {
+    console.error(`Error al eliminar la misión con ID ${id}:`, error);
+    res.status(500).send('❌ Error al eliminar la misión.');
+  }
+});
+
 // Nueva ruta para obtener datos de la cronología
 app.get('/timeline', async (req, res) => {
   try {

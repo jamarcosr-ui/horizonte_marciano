@@ -74,6 +74,14 @@
     *   **AdminDashboardPage.jsx:** Página principal del panel de administración con enlaces de navegación.
     *   **AdminNewsPage.jsx:** Componente para listar, crear, editar y eliminar noticias, interactuando con los nuevos endpoints del backend.
     *   **AdminNewsForm.jsx:** Formulario reutilizable para la creación y edición de noticias.
+*   **Gestión de Misiones (Backend):** Se han implementado endpoints CRUD protegidos (`/admin/missions`) para la gestión de misiones.
+    *   **GET /admin/missions:** Obtiene todas las misiones para el panel de administración.
+    *   **POST /admin/missions:** Crea una nueva misión.
+    *   **PUT /admin/missions/:id:** Actualiza una misión existente.
+    *   **DELETE /admin/missions/:id:** Elimina una misión.
+*   **Gestión de Misiones (Frontend):** Se han desarrollado los componentes de interfaz de usuario para la administración de misiones.
+    *   **AdminMissionsPage.jsx:** Componente para listar, crear, editar y eliminar misiones, interactuando con los nuevos endpoints del backend.
+    *   **AdminMissionForm.jsx:** Formulario reutilizable para la creación y edición de misiones.
 
 ## 4. Próximos Pasos / Áreas para Futuro Trabajo:
 
