@@ -10,7 +10,7 @@ const AdminMissionsPage = () => {
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
 
-  const API_URL = 'http://localhost:3001/admin/missions';
+  const API_URL = `${import.meta.env.VITE_API_URL}/admin/missions`;
 
   useEffect(() => {
     if (isAuthenticated) {

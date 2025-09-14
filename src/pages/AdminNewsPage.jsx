@@ -10,7 +10,7 @@ const AdminNewsPage = () => {
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
 
-  const API_URL = 'http://localhost:3001/admin/news';
+  const API_URL = `${import.meta.env.VITE_API_URL}/admin/news`;
 
   useEffect(() => {
     if (isAuthenticated) {
