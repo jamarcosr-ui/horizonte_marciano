@@ -5,7 +5,19 @@ const { Pool } = require('pg'); // Usar Pool para PostgreSQL
 
 const app = express();
 app.use(cors()); // Usar el middleware de cors
+app.use(express.json()); // Middleware para parsear JSON en el cuerpo de las peticiones
 const port = 3001;
+
+// Importar módulos de autenticación
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+// Clave secreta para JWT (¡En un entorno de producción, esto debería estar en una variable de entorno!)
+const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_key'; // Consider using a strong, random key
+
+// Usuario administrador de ejemplo (¡En un entorno de producción, esto debería venir de una base de datos!)
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '$2b$10$JCO1VXU5qtCvo.CKOdOPJu3hRX57B3uq1FC3bbbX8OFqCCBzMxFR2'; // Hashed 'password';
 
 // Configuración de la conexión a la base de datos PostgreSQL
 const pool = new Pool({
@@ -31,6 +43,40 @@ app.get('/', async (req, res) => {
     console.error('Error al conectar a la base de datos PostgreSQL:', error);
     res.status(500).send('❌ Error al conectar a la base de datos PostgreSQL.');
   }
+});
+
+// Middleware para verificar el token JWT
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (token == null) return res.sendStatus(401); // Si no hay token, acceso no autorizado
+
+  jwt.verify(token, JWT_SECRET, (err, user) => {
+    if (err) return res.sendStatus(403); // Si el token no es válido, acceso prohibido
+    req.user = user;
+    next(); // Pasar al siguiente middleware/ruta
+  });
+}
+
+// Ruta de login para administradores
+app.post('/auth/login', async (req, res) => {
+  const { username, password } = req.body;
+
+  if (username !== ADMIN_USERNAME) {
+    return res.status(401).json({ message: 'Credenciales inválidas' });
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
+
+  if (!isPasswordValid) {
+    return res.status(401).json({ message: 'Credenciales inválidas' });
+  }
+
+  // Si las credenciales son válidas, generar un token JWT
+  const user = { name: ADMIN_USERNAME }; // En un caso real, aquí iría el ID de usuario, roles, etc.
+  const accessToken = jwt.sign(user, JWT_SECRET, { expiresIn: '1h' }); // Token expira en 1 hora
+  res.json({ accessToken });
 });
 
 // Nueva ruta para obtener noticias con paginación
@@ -163,6 +209,11 @@ app.get('/timeline', async (req, res) => {
     console.error('Error fetching timeline data:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
+});
+
+// Ruta de ejemplo protegida
+app.get('/admin/test', authenticateToken, (req, res) => {
+  res.json({ message: `Bienvenido al área de administración, ${req.user.name}!` });
 });
 
 app.listen(port, () => {

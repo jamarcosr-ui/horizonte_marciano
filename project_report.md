@@ -48,6 +48,18 @@
 *   Se ha añadido una nueva funcionalidad de **reloj dual MTC/UTC en tiempo real**, proporcionando un elemento interactivo y educativo.
 *   El sistema de enrutamiento, paginación y los componentes de UI principales están completos y funcionando correctamente, garantizando una navegación intuitiva.
 
+## 3. Estado Actual del Proyecto:
+
+*   La aplicación es **funcional, estable y visualmente coherente**, ofreciendo una experiencia de usuario atractiva y fluida.
+*   La arquitectura es un **modelo Full-Stack robusto y escalable**, con un backend Node.js/Express y una base de datos PostgreSQL que gestiona el contenido dinámico.
+*   Las secciones de **Noticias, Misiones y Cronograma son 100% dinámicas** y se gestionan eficientemente desde el backend, permitiendo una fácil actualización del contenido.
+*   Se ha añadido una nueva funcionalidad de **reloj dual MTC/UTC en tiempo real**, proporcionando un elemento interactivo y educativo.
+*   El sistema de enrutamiento, paginación y los componentes de UI principales están completos y funcionando correctamente, garantizando una navegación intuitiva.
+*   **Autenticación de Administrador (Backend):** Se ha implementado un sistema de autenticación básico en el backend utilizando JWT (JSON Web Tokens) y `bcryptjs` para la gestión segura de contraseñas.
+    *   **Endpoint de Login:** `/auth/login` permite a los administradores autenticarse con un nombre de usuario y contraseña.
+    *   **Protección de Rutas:** Se ha creado un middleware `authenticateToken` para proteger rutas específicas, asegurando que solo los usuarios autenticados puedan acceder a ellas.
+    *   **Usuario de Ejemplo:** Se ha configurado un usuario administrador de ejemplo (`admin`/`password`) con su contraseña hasheada para pruebas iniciales.
+
 ## 4. Próximos Pasos / Áreas para Futuro Trabajo:
 
 *   **Panel de Control (Admin):**
