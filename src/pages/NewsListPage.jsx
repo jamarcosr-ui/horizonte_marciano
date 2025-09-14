@@ -18,8 +18,17 @@ const NewsListPage = ({ T, lang }) => {
   useEffect(() => {
     const fetchNews = async () => {
       setLoading(true);
+      setError(null); // Clear previous errors
       try {
-        const response = await fetch(`http://localhost:3001/news?page=${page}&limit=${limit}`);
+        let url = `${import.meta.env.VITE_API_URL}/news?page=${page}&limit=${limit}`;
+        if (searchTerm) {
+          url += `&search=${searchTerm}`;
+        }
+        if (selectedTag && selectedTag !== 'todas') {
+          url += `&tag=${selectedTag}`;
+        }
+
+        const response = await fetch(url);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -34,7 +43,7 @@ const NewsListPage = ({ T, lang }) => {
       }
     };
     fetchNews();
-  }, [page]);
+  }, [page, searchTerm, selectedTag]); // Add searchTerm and selectedTag to dependencies
 
   if (loading) {
     return <div className="container-page px-6 py-8 pt-32 text-center">Cargando noticias...</div>;
@@ -44,9 +53,51 @@ const NewsListPage = ({ T, lang }) => {
     return <div className="container-page px-6 py-8 pt-32 text-center text-red-500">Error: {error}</div>;
   }
 
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTag, setSelectedTag] = useState('todas'); // Default to 'todas' for all tags
+  const [availableTags, setAvailableTags] = useState([]);
+
+  useEffect(() => {
+    const fetchTags = async () => {
+      try {
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/news/tags`);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        setAvailableTags(['todas', ...data.map(tag => tag.toLowerCase())]); // Ensure 'todas' is first and tags are lowercase
+      } catch (error) {
+        console.error("Error fetching tags:", error);
+      }
+    };
+    fetchTags();
+  }, []);
+
   return (
     <div className="container-page px-6 py-8 pt-32">
       <h1 className="text-4xl font-bold mb-8">{T.news}</h1>
+
+      <div className="mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <input
+          type="text"
+          placeholder="Buscar noticias..."
+          className="w-full sm:w-1/2 p-2 rounded-md bg-surface/70 backdrop-blur-lg border border-white/10 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <div className="w-full sm:w-1/2 flex justify-end">
+          <select
+            className="p-2 rounded-md bg-surface/70 backdrop-blur-lg border border-white/10 text-white focus:outline-none focus:ring-2 focus:ring-brand"
+            value={selectedTag}
+            onChange={(e) => setSelectedTag(e.target.value)}
+          >
+            {availableTags.map(tag => (
+              <option key={tag} value={tag}>{tag.charAt(0).toUpperCase() + tag.slice(1)}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
         {news.map((item) => (
           <article key={item.id} className="bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden flex flex-col">

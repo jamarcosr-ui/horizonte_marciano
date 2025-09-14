@@ -99,7 +99,9 @@
     *   **Limpieza de Datos Estáticos:** Los ficheros `.json` (`news.json`, `missions.json`, `timeline.json`) de la carpeta `src/data/` han sido eliminados, ya que han sido completamente reemplazados por la API del backend. 
 
 *   **Mejoras de Funcionalidad:**
-    *   **Búsqueda y Filtrado:** Implementar la lógica de búsqueda y filtrado en el lado del servidor para que sea más eficiente, en lugar de filtrar solo los datos visibles en el cliente.
+    *   **Búsqueda y Filtrado (Noticias):** Se ha implementado la lógica de búsqueda y filtrado en el lado del servidor para las noticias.
+    *   El endpoint `/news` en el backend ahora acepta parámetros de consulta `search` (para buscar en títulos y contenido) y `tag` (para filtrar por etiquetas).
+    *   El componente `NewsListPage.jsx` en el frontend ha sido actualizado para incluir campos de entrada de búsqueda y un selector de etiquetas, enviando estos parámetros al backend para un filtrado eficiente.
 
 *   **Pruebas y Optimización:**
     *   Considerar añadir pruebas unitarias y de integración para asegurar la fiabilidad del código.

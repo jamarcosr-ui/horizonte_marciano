@@ -62,14 +62,20 @@ function authenticateToken(req, res, next) {
 // Ruta de login para administradores
 app.post('/auth/login', async (req, res) => {
   const { username, password } = req.body;
+  console.log('Login attempt:', { username, password: '***' }); // Log username, hide password
+  console.log('Expected username:', ADMIN_USERNAME);
+  console.log('Expected password hash:', ADMIN_PASSWORD_HASH);
 
   if (username !== ADMIN_USERNAME) {
+    console.log('Invalid username provided:', username);
     return res.status(401).json({ message: 'Credenciales inválidas' });
   }
 
   const isPasswordValid = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
+  console.log('Password comparison result:', isPasswordValid);
 
   if (!isPasswordValid) {
+    console.log('Invalid password provided for user:', username);
     return res.status(401).json({ message: 'Credenciales inválidas' });
   }
 
@@ -79,19 +85,42 @@ app.post('/auth/login', async (req, res) => {
   res.json({ accessToken });
 });
 
-// Nueva ruta para obtener noticias con paginación
+// Nueva ruta para obtener noticias con paginación, búsqueda y filtrado por tags
 app.get('/news', async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
   const limit = parseInt(req.query.limit, 10) || 9; // Default a 9 noticias por página
   const offset = (page - 1) * limit;
+  const searchTerm = req.query.search ? req.query.search.toLowerCase() : '';
+  const tagFilter = req.query.tag ? req.query.tag.toLowerCase() : '';
 
   try {
     const client = await pool.connect();
-    const newsQuery = 'SELECT * FROM news ORDER BY date DESC LIMIT $1 OFFSET $2';
-    const totalQuery = 'SELECT COUNT(*) FROM news';
+    let whereClauses = [];
+    let queryParams = [];
+    let paramIndex = 1;
 
-    const newsResult = await client.query(newsQuery, [limit, offset]);
-    const totalResult = await client.query(totalQuery);
+    if (searchTerm) {
+      whereClauses.push(`(LOWER(title_es) LIKE ${paramIndex} OR LOWER(title_en) LIKE ${paramIndex} OR LOWER(content_es) LIKE ${paramIndex} OR LOWER(content_en) LIKE ${paramIndex})`);
+      queryParams.push(`%${searchTerm}%`);
+      paramIndex++;
+    }
+
+    if (tagFilter && tagFilter !== 'todas') { // 'todas' is a special case for no tag filter
+      whereClauses.push(`${paramIndex} = ANY(tags)`);
+      queryParams.push(tagFilter);
+      paramIndex++;
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const newsQuery = `SELECT * FROM news ${whereSql} ORDER BY date DESC LIMIT ${paramIndex} OFFSET ${paramIndex + 1}`;
+    queryParams.push(limit, offset);
+
+    const totalQuery = `SELECT COUNT(*) FROM news ${whereSql}`;
+    const totalQueryParams = queryParams.slice(0, queryParams.length - 2); // Remove limit and offset for total count
+
+    const newsResult = await client.query(newsQuery, queryParams);
+    const totalResult = await client.query(totalQuery, totalQueryParams);
 
     client.release();
 
@@ -102,7 +131,7 @@ app.get('/news', async (req, res) => {
       limit,
     });
   } catch (error) {
-    console.error('Error al obtener noticias:', error);
+    console.error('Error al obtener noticias con búsqueda/filtro:', error);
     res.status(500).send('❌ Error al obtener noticias.');
   }
 });
