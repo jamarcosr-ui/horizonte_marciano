@@ -228,19 +228,35 @@ app.delete('/admin/news/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Nueva ruta para obtener misiones con paginación
+// Nueva ruta para obtener misiones con paginación y búsqueda
 app.get('/missions', async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
   const limit = parseInt(req.query.limit, 10) || 9; // Default a 9 misiones por página
   const offset = (page - 1) * limit;
+  const searchTerm = req.query.search ? req.query.search.toLowerCase() : '';
 
   try {
     const client = await pool.connect();
-    const missionsQuery = 'SELECT * FROM missions ORDER BY date_start DESC LIMIT $1 OFFSET $2';
-    const totalQuery = 'SELECT COUNT(*) FROM missions';
+    let whereClauses = [];
+    let queryParams = [];
+    let paramIndex = 1;
 
-    const missionsResult = await client.query(missionsQuery, [limit, offset]);
-    const totalResult = await client.query(totalQuery);
+    if (searchTerm) {
+      whereClauses.push(`(LOWER(name_es) LIKE ${paramIndex} OR LOWER(name_en) LIKE ${paramIndex} OR LOWER(description_es) LIKE ${paramIndex} OR LOWER(description_en) LIKE ${paramIndex})`);
+      queryParams.push(`%${searchTerm}%`);
+      paramIndex++;
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const missionsQuery = `SELECT * FROM missions ${whereSql} ORDER BY date_start DESC LIMIT ${paramIndex} OFFSET ${paramIndex + 1}`;
+    queryParams.push(limit, offset);
+
+    const totalQuery = `SELECT COUNT(*) FROM missions ${whereSql}`;
+    const totalQueryParams = queryParams.slice(0, queryParams.length - 2); // Remove limit and offset for total count
+
+    const missionsResult = await client.query(missionsQuery, queryParams);
+    const totalResult = await client.query(totalQuery, totalQueryParams);
 
     client.release();
 
@@ -251,7 +267,7 @@ app.get('/missions', async (req, res) => {
       limit,
     });
   } catch (error) {
-    console.error('Error al obtener misiones:', error);
+    console.error('Error al obtener misiones con búsqueda:', error);
     res.status(500).send('❌ Error al obtener misiones.');
   }
 });

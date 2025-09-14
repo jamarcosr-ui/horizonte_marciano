@@ -12,8 +12,14 @@ const MissionsListPage = ({ T, lang }) => {
   useEffect(() => {
     const fetchMissions = async () => {
       setLoading(true);
+      setError(null); // Clear previous errors
       try {
-        const response = await fetch(`http://localhost:3001/missions?page=${page}&limit=${limit}`);
+        let url = `${import.meta.env.VITE_API_URL}/missions?page=${page}&limit=${limit}`;
+        if (searchTerm) {
+          url += `&search=${searchTerm}`;
+        }
+
+        const response = await fetch(url);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -28,7 +34,7 @@ const MissionsListPage = ({ T, lang }) => {
       }
     };
     fetchMissions();
-  }, [page]);
+  }, [page, searchTerm]); // Add searchTerm to dependencies
 
   if (loading) {
     return <div className="container-page px-6 py-8 pt-32 text-center">Cargando misiones...</div>;
@@ -38,9 +44,22 @@ const MissionsListPage = ({ T, lang }) => {
     return <div className="container-page px-6 py-8 pt-32 text-center text-red-500">Error: {error}</div>;
   }
 
+  const [searchTerm, setSearchTerm] = useState('');
+
   return (
     <div className="container-page px-6 py-8 pt-32">
       <h1 className="text-4xl font-bold mb-8">{T.missions}</h1>
+
+      <div className="mb-8 flex justify-center">
+        <input
+          type="text"
+          placeholder="Buscar misiones..."
+          className="w-full sm:w-1/2 p-2 rounded-md bg-surface/70 backdrop-blur-lg border border-white/10 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
         {missions.map((mission) => (
           <article key={mission.id} className="bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden flex flex-col">
