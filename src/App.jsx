@@ -17,6 +17,8 @@ import MissionDetailPage from "./pages/MissionDetailPage";
 import ConverterPage from "./pages/ConverterPage";
 import CalendarPage from "./pages/CalendarPage"; // New: Import CalendarPage
 import AdminLoginPage from "./pages/AdminLoginPage"; // Import AdminLoginPage
+import AdminDashboardPage from "./pages/AdminDashboardPage"; // Import AdminDashboardPage
+import AdminNewsPage from "./pages/AdminNewsPage"; // Import AdminNewsPage
 import ProtectedRoute from "./components/ProtectedRoute"; // Import ProtectedRoute
 
 // Import hooks
@@ -108,7 +110,8 @@ export default function App() {
         <Route path="/converter" element={<ConverterPage T={T} />} />
         <Route path="/calendar" element={<CalendarPage T={T} />} /> {/* New: CalendarPage Route */}
         <Route path="/admin/login" element={<AdminLoginPage />} />
-        <Route path="/admin/dashboard" element={<ProtectedRoute><div>Admin Dashboard (Protected)</div></ProtectedRoute>} /> {/* Placeholder for Admin Dashboard */}
+        <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboardPage /></ProtectedRoute>} /> {/* Admin Dashboard */}
+        <Route path="/admin/news" element={<ProtectedRoute><AdminNewsPage /></ProtectedRoute>} /> {/* Admin News Management */}
       </Routes>
 
       <Footer ref={refs.refFooter} T={T} />

@@ -65,6 +65,16 @@
     *   **Rutas Protegidas:** Se implementó `ProtectedRoute.jsx` para asegurar que solo los usuarios autenticados puedan acceder a las rutas del panel de administración, redirigiendo a la página de login si no están autenticados.
     *   **Integración:** `axios` se utiliza para las llamadas a la API de autenticación, y `react-router-dom` gestiona la navegación y las rutas protegidas.
 
+*   **Gestión de Noticias (Backend):** Se han implementado endpoints CRUD protegidos (`/admin/news`) para la gestión de artículos de noticias.
+    *   **GET /admin/news:** Obtiene todas las noticias para el panel de administración.
+    *   **POST /admin/news:** Crea una nueva noticia.
+    *   **PUT /admin/news/:id:** Actualiza una noticia existente.
+    *   **DELETE /admin/news/:id:** Elimina una noticia.
+*   **Gestión de Noticias (Frontend):** Se han desarrollado los componentes de interfaz de usuario para la administración de noticias.
+    *   **AdminDashboardPage.jsx:** Página principal del panel de administración con enlaces de navegación.
+    *   **AdminNewsPage.jsx:** Componente para listar, crear, editar y eliminar noticias, interactuando con los nuevos endpoints del backend.
+    *   **AdminNewsForm.jsx:** Formulario reutilizable para la creación y edición de noticias.
+
 ## 4. Próximos Pasos / Áreas para Futuro Trabajo:
 
 *   **Panel de Control (Admin):**

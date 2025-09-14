@@ -130,6 +130,75 @@ app.get('/news/:id', async (req, res) => {
   }
 });
 
+// Rutas de administración para noticias (protegidas)
+// Obtener todas las noticias (para administración, sin paginación o con paginación diferente)
+app.get('/admin/news', authenticateToken, async (req, res) => {
+  try {
+    const client = await pool.connect();
+    const result = await client.query('SELECT * FROM news ORDER BY date DESC');
+    client.release();
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error al obtener todas las noticias para administración:', error);
+    res.status(500).send('❌ Error al obtener noticias para administración.');
+  }
+});
+
+// Crear una nueva noticia
+app.post('/admin/news', authenticateToken, async (req, res) => {
+  const { title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline } = req.body;
+  try {
+    const client = await pool.connect();
+    const result = await client.query(
+      'INSERT INTO news (title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *',
+      [title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline]
+    );
+    client.release();
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error al crear una nueva noticia:', error);
+    res.status(500).send('❌ Error al crear la noticia.');
+  }
+});
+
+// Actualizar una noticia existente
+app.put('/admin/news/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const { title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline } = req.body;
+  try {
+    const client = await pool.connect();
+    const result = await client.query(
+      'UPDATE news SET title_es = $1, title_en = $2, content_es = $3, content_en = $4, image_url = $5, date = $6, tags = $7, show_on_timeline = $8 WHERE id = $9 RETURNING *',
+      [title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline, id]
+    );
+    client.release();
+    if (result.rows.length === 0) {
+      return res.status(404).send('Noticia no encontrada');
+    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(`Error al actualizar la noticia con ID ${id}:`, error);
+    res.status(500).send('❌ Error al actualizar la noticia.');
+  }
+});
+
+// Eliminar una noticia
+app.delete('/admin/news/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const client = await pool.connect();
+    const result = await client.query('DELETE FROM news WHERE id = $1 RETURNING *', [id]);
+    client.release();
+    if (result.rows.length === 0) {
+      return res.status(404).send('Noticia no encontrada');
+    }
+    res.status(204).send(); // No Content
+  } catch (error) {
+    console.error(`Error al eliminar la noticia con ID ${id}:`, error);
+    res.status(500).send('❌ Error al eliminar la noticia.');
+  }
+});
+
 // Nueva ruta para obtener misiones con paginación
 app.get('/missions', async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
