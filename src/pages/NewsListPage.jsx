@@ -14,6 +14,9 @@ const NewsListPage = ({ T, lang }) => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const limit = 9;
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTag, setSelectedTag] = useState('todas'); // Default to 'todas' for all tags
+  const [availableTags, setAvailableTags] = useState([]);
 
   useEffect(() => {
     const fetchNews = async () => {
@@ -45,18 +48,6 @@ const NewsListPage = ({ T, lang }) => {
     fetchNews();
   }, [page, searchTerm, selectedTag]); // Add searchTerm and selectedTag to dependencies
 
-  if (loading) {
-    return <div className="container-page px-6 py-8 pt-32 text-center">Cargando noticias...</div>;
-  }
-
-  if (error) {
-    return <div className="container-page px-6 py-8 pt-32 text-center text-red-500">Error: {error}</div>;
-  }
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTag, setSelectedTag] = useState('todas'); // Default to 'todas' for all tags
-  const [availableTags, setAvailableTags] = useState([]);
-
   useEffect(() => {
     const fetchTags = async () => {
       try {
@@ -72,6 +63,14 @@ const NewsListPage = ({ T, lang }) => {
     };
     fetchTags();
   }, []);
+
+  if (loading) {
+    return <div className="container-page px-6 py-8 pt-32 text-center">Cargando noticias...</div>;
+  }
+
+  if (error) {
+    return <div className="container-page px-6 py-8 pt-32 text-center text-red-500">Error: {error}</div>;
+  }
 
   return (
     <div className="container-page px-6 py-8 pt-32">
@@ -103,7 +102,7 @@ const NewsListPage = ({ T, lang }) => {
           <article key={item.id} className="bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden flex flex-col">
             <div className="relative w-full h-48 overflow-hidden">
               <img 
-                src={`/images/${item.image_file}`} 
+                src={`${import.meta.env.VITE_API_URL}/public/${item.image_file}`} 
                 alt={lang === 'es' ? item.title_es : item.title_en} 
                 className="w-full h-full object-cover"
               />

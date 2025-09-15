@@ -1,43 +1,43 @@
 require('dotenv').config();
 const express = require('express');
-const cors = require('cors'); // Importar el módulo cors
-const { Pool } = require('pg'); // Usar Pool para PostgreSQL
-
-const app = express();
-app.use(cors()); // Usar el middleware de cors
-app.use(express.json()); // Middleware para parsear JSON en el cuerpo de las peticiones
-const port = 3001;
-
-// Importar módulos de autenticación
+const cors = require('cors');
+const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const multer = require('multer');
+const path = require('path');
+const sharp = require('sharp');
+const crypto = require('crypto');
+const fs = require('fs').promises;
 
-// Clave secreta para JWT (¡En un entorno de producción, esto debería estar en una variable de entorno!)
-const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_key'; // Consider using a strong, random key
+const app = express();
+app.use(cors());
+app.use(express.json());
+const port = 3001;
 
-// Usuario administrador de ejemplo (¡En un entorno de producción, esto debería venir de una base de datos!)
+// Serve static files from the 'public' directory
+app.use('/public', express.static(path.join(__dirname, 'public')));
+
+const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_key';
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '$2b$10$JCO1VXU5qtCvo.CKOdOPJu3hRX57B3uq1FC3bbbX8OFqCCBzMxFR2'; // Hashed 'password';
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '$2b$10$JCO1VXU5qtCvo.CKOdOPJu3hRX57B3uq1FC3bbbX8OFqCCBzMxFR2';
 
-// Configuración de la conexión a la base de datos PostgreSQL
 const pool = new Pool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   port: process.env.DB_PORT,
-  ssl: { // Supabase requiere SSL
+  ssl: {
     rejectUnauthorized: false,
   },
 });
 
-// Ruta principal para probar la conexión
 app.get('/', async (req, res) => {
   try {
-    // Intentar obtener una conexión del pool
     const client = await pool.connect();
     console.log('Conexión a la base de datos PostgreSQL exitosa.');
-    client.release(); // Liberar la conexión
+    client.release();
     res.send('✅ Conexión a la base de datos PostgreSQL exitosa.');
   } catch (error) {
     console.error('Error al conectar a la base de datos PostgreSQL:', error);
@@ -45,50 +45,69 @@ app.get('/', async (req, res) => {
   }
 });
 
-// Middleware para verificar el token JWT
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
-
-  if (token == null) return res.sendStatus(401); // Si no hay token, acceso no autorizado
-
+  if (token == null) return res.sendStatus(401);
   jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.sendStatus(403); // Si el token no es válido, acceso prohibido
+    if (err) return res.sendStatus(403);
     req.user = user;
-    next(); // Pasar al siguiente middleware/ruta
+    next();
   });
 }
 
-// Ruta de login para administradores
 app.post('/auth/login', async (req, res) => {
   const { username, password } = req.body;
-  console.log('Login attempt:', { username, password: '***' }); // Log username, hide password
-  console.log('Expected username:', ADMIN_USERNAME);
-  console.log('Expected password hash:', ADMIN_PASSWORD_HASH);
-
   if (username !== ADMIN_USERNAME) {
-    console.log('Invalid username provided:', username);
     return res.status(401).json({ message: 'Credenciales inválidas' });
   }
-
   const isPasswordValid = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
-  console.log('Password comparison result:', isPasswordValid);
-
   if (!isPasswordValid) {
-    console.log('Invalid password provided for user:', username);
     return res.status(401).json({ message: 'Credenciales inválidas' });
   }
-
-  // Si las credenciales son válidas, generar un token JWT
-  const user = { name: ADMIN_USERNAME }; // En un caso real, aquí iría el ID de usuario, roles, etc.
-  const accessToken = jwt.sign(user, JWT_SECRET, { expiresIn: '1h' }); // Token expira en 1 hora
+  const user = { name: ADMIN_USERNAME };
+  const accessToken = jwt.sign(user, JWT_SECRET, { expiresIn: '1h' });
   res.json({ accessToken });
 });
 
-// Nueva ruta para obtener noticias con paginación, búsqueda y filtrado por tags
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
+
+// New route for file upload
+app.post('/admin/upload', authenticateToken, upload.single('image'), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).send('No file uploaded.');
+  }
+
+  try {
+    const hash = crypto.createHash('sha256').update(req.file.buffer).digest('hex');
+    const filename = `${hash}.webp`;
+    const outputPath = path.join(__dirname, 'public/images', filename);
+
+    // Check if file already exists
+    try {
+      await fs.access(outputPath);
+      // If fs.access doesn't throw, the file exists. We can just return the path.
+      console.log(`Image already exists: ${filename}. Reusing.`)
+    } catch (error) {
+      // If fs.access throws, the file doesn't exist. We need to create it.
+      await sharp(req.file.buffer)
+        .webp({ quality: 80 })
+        .toFile(outputPath);
+      console.log(`New image created: ${filename}`);
+    }
+
+    res.json({ filePath: `images/${filename}` });
+
+  } catch (error) {
+    console.error('Error processing image:', error);
+    res.status(500).send('Error processing image.');
+  }
+});
+
 app.get('/news', async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
-  const limit = parseInt(req.query.limit, 10) || 9; // Default a 9 noticias por página
+  const limit = parseInt(req.query.limit, 10) || 9;
   const offset = (page - 1) * limit;
   const searchTerm = req.query.search ? req.query.search.toLowerCase() : '';
   const tagFilter = req.query.tag ? req.query.tag.toLowerCase() : '';
@@ -100,33 +119,32 @@ app.get('/news', async (req, res) => {
     let paramIndex = 1;
 
     if (searchTerm) {
-      whereClauses.push(`(LOWER(title_es) LIKE ${paramIndex} OR LOWER(title_en) LIKE ${paramIndex} OR LOWER(content_es) LIKE ${paramIndex} OR LOWER(content_en) LIKE ${paramIndex})`);
+      whereClauses.push(`(LOWER(title_es) LIKE $${paramIndex} OR LOWER(title_en) LIKE $${paramIndex} OR LOWER(content_es) LIKE $${paramIndex} OR LOWER(content_en) LIKE $${paramIndex})`);
       queryParams.push(`%${searchTerm}%`);
       paramIndex++;
     }
 
-    if (tagFilter && tagFilter !== 'todas') { // 'todas' is a special case for no tag filter
-      whereClauses.push(`${paramIndex} = ANY(tags)`);
+    if (tagFilter && tagFilter !== 'todas') {
+      whereClauses.push(`LOWER(tag) = $${paramIndex}`);
       queryParams.push(tagFilter);
       paramIndex++;
     }
 
     const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
-    const newsQuery = `SELECT * FROM news ${whereSql} ORDER BY date DESC LIMIT ${paramIndex} OFFSET ${paramIndex + 1}`;
-    queryParams.push(limit, offset);
-
     const totalQuery = `SELECT COUNT(*) FROM news ${whereSql}`;
-    const totalQueryParams = queryParams.slice(0, queryParams.length - 2); // Remove limit and offset for total count
+    const totalResult = await client.query(totalQuery, queryParams);
+    const total = parseInt(totalResult.rows[0].count, 10);
 
-    const newsResult = await client.query(newsQuery, queryParams);
-    const totalResult = await client.query(totalQuery, totalQueryParams);
+    const newsQuery = `SELECT * FROM news ${whereSql} ORDER BY date DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    const newsParams = [...queryParams, limit, offset];
+    const newsResult = await client.query(newsQuery, newsParams);
 
     client.release();
 
     res.json({
       news: newsResult.rows,
-      total: parseInt(totalResult.rows[0].count, 10),
+      total: total,
       page,
       limit,
     });
@@ -136,13 +154,11 @@ app.get('/news', async (req, res) => {
   }
 });
 
-// Nueva ruta para obtener todas las etiquetas de noticias únicas
 app.get('/news/tags', async (req, res) => {
   const tags = ["Todas", "Misiones", "Clima", "Tecnología", "Ciencia"];
   res.json(tags);
 });
 
-// Nueva ruta para obtener una noticia por su ID
 app.get('/news/:id', async (req, res) => {
   const { id } = req.params;
   try {
@@ -159,8 +175,6 @@ app.get('/news/:id', async (req, res) => {
   }
 });
 
-// Rutas de administración para noticias (protegidas)
-// Obtener todas las noticias (para administración, sin paginación o con paginación diferente)
 app.get('/admin/news', authenticateToken, async (req, res) => {
   try {
     const client = await pool.connect();
@@ -173,14 +187,13 @@ app.get('/admin/news', authenticateToken, async (req, res) => {
   }
 });
 
-// Crear una nueva noticia
 app.post('/admin/news', authenticateToken, async (req, res) => {
-  const { title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline } = req.body;
+  const { title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'INSERT INTO news (title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *',
-      [title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline]
+      'INSERT INTO news (title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *',
+      [title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline]
     );
     client.release();
     res.status(201).json(result.rows[0]);
@@ -190,15 +203,14 @@ app.post('/admin/news', authenticateToken, async (req, res) => {
   }
 });
 
-// Actualizar una noticia existente
 app.put('/admin/news/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
-  const { title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline } = req.body;
+  const { title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'UPDATE news SET title_es = $1, title_en = $2, content_es = $3, content_en = $4, image_url = $5, date = $6, tags = $7, show_on_timeline = $8 WHERE id = $9 RETURNING *',
-      [title_es, title_en, content_es, content_en, image_url, date, tags, show_on_timeline, id]
+      'UPDATE news SET title_es = $1, title_en = $2, excerpt_es = $3, excerpt_en = $4, content_es = $5, content_en = $6, image_file = $7, date = $8, tag = $9, hero = $10, sol = $11, martian_month = $12, martian_year = $13, show_on_timeline = $14 WHERE id = $15 RETURNING *',
+      [title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline, id]
     );
     client.release();
     if (result.rows.length === 0) {
@@ -211,7 +223,6 @@ app.put('/admin/news/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Eliminar una noticia
 app.delete('/admin/news/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
   try {
@@ -221,17 +232,16 @@ app.delete('/admin/news/:id', authenticateToken, async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).send('Noticia no encontrada');
     }
-    res.status(204).send(); // No Content
+    res.status(204).send();
   } catch (error) {
     console.error(`Error al eliminar la noticia con ID ${id}:`, error);
     res.status(500).send('❌ Error al eliminar la noticia.');
   }
 });
 
-// Nueva ruta para obtener misiones con paginación y búsqueda
 app.get('/missions', async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
-  const limit = parseInt(req.query.limit, 10) || 9; // Default a 9 misiones por página
+  const limit = parseInt(req.query.limit, 10) || 9;
   const offset = (page - 1) * limit;
   const searchTerm = req.query.search ? req.query.search.toLowerCase() : '';
 
@@ -242,27 +252,26 @@ app.get('/missions', async (req, res) => {
     let paramIndex = 1;
 
     if (searchTerm) {
-      whereClauses.push(`(LOWER(name_es) LIKE ${paramIndex} OR LOWER(name_en) LIKE ${paramIndex} OR LOWER(description_es) LIKE ${paramIndex} OR LOWER(description_en) LIKE ${paramIndex})`);
+      whereClauses.push(`(LOWER(name_es) LIKE $${paramIndex} OR LOWER(name_en) LIKE $${paramIndex} OR LOWER(summary_es) LIKE $${paramIndex} OR LOWER(summary_en) LIKE $${paramIndex})`);
       queryParams.push(`%${searchTerm}%`);
       paramIndex++;
     }
 
     const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
-    const missionsQuery = `SELECT * FROM missions ${whereSql} ORDER BY date_start DESC LIMIT ${paramIndex} OFFSET ${paramIndex + 1}`;
-    queryParams.push(limit, offset);
-
     const totalQuery = `SELECT COUNT(*) FROM missions ${whereSql}`;
-    const totalQueryParams = queryParams.slice(0, queryParams.length - 2); // Remove limit and offset for total count
+    const totalResult = await client.query(totalQuery, queryParams);
+    const total = parseInt(totalResult.rows[0].count, 10);
 
-    const missionsResult = await client.query(missionsQuery, queryParams);
-    const totalResult = await client.query(totalQuery, totalQueryParams);
+    const missionsQuery = `SELECT * FROM missions ${whereSql} ORDER BY date_start DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    const missionsParams = [...queryParams, limit, offset];
+    const missionsResult = await client.query(missionsQuery, missionsParams);
 
     client.release();
 
     res.json({
       missions: missionsResult.rows,
-      total: parseInt(totalResult.rows[0].count, 10),
+      total: total,
       page,
       limit,
     });
@@ -272,7 +281,6 @@ app.get('/missions', async (req, res) => {
   }
 });
 
-// Nueva ruta para obtener una misión por su ID
 app.get('/missions/:id', async (req, res) => {
   const { id } = req.params;
   try {
@@ -289,8 +297,6 @@ app.get('/missions/:id', async (req, res) => {
   }
 });
 
-// Rutas de administración para misiones (protegidas)
-// Obtener todas las misiones (para administración)
 app.get('/admin/missions', authenticateToken, async (req, res) => {
   try {
     const client = await pool.connect();
@@ -303,14 +309,13 @@ app.get('/admin/missions', authenticateToken, async (req, res) => {
   }
 });
 
-// Crear una nueva misión
 app.post('/admin/missions', authenticateToken, async (req, res) => {
-  const { name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline } = req.body;
+  const { name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'INSERT INTO missions (name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
-      [name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline]
+      'INSERT INTO missions (name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *',
+      [name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline]
     );
     client.release();
     res.status(201).json(result.rows[0]);
@@ -320,15 +325,14 @@ app.post('/admin/missions', authenticateToken, async (req, res) => {
   }
 });
 
-// Actualizar una misión existente
 app.put('/admin/missions/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
-  const { name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline } = req.body;
+  const { name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'UPDATE missions SET name_es = $1, name_en = $2, description_es = $3, description_en = $4, image_url = $5, date_start = $6, date_end = $7, status = $8, show_on_timeline = $9 WHERE id = $10 RETURNING *',
-      [name_es, name_en, description_es, description_en, image_url, date_start, date_end, status, show_on_timeline, id]
+      'UPDATE missions SET name_es = $1, name_en = $2, type = $3, status = $4, date_start = $5, date_end = $6, summary_es = $7, summary_en = $8, content_es = $9, content_en = $10, image_file = $11, sol = $12, martian_month = $13, martian_year = $14, show_on_timeline = $15 WHERE id = $16 RETURNING *',
+      [name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline, id]
     );
     client.release();
     if (result.rows.length === 0) {
@@ -341,7 +345,6 @@ app.put('/admin/missions/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Eliminar una misión
 app.delete('/admin/missions/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
   try {
@@ -351,19 +354,17 @@ app.delete('/admin/missions/:id', authenticateToken, async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).send('Misión no encontrada');
     }
-    res.status(204).send(); // No Content
+    res.status(204).send();
   } catch (error) {
     console.error(`Error al eliminar la misión con ID ${id}:`, error);
     res.status(500).send('❌ Error al eliminar la misión.');
   }
 });
 
-// Nueva ruta para obtener datos de la cronología
 app.get('/timeline', async (req, res) => {
   try {
     const client = await pool.connect();
 
-    // Fetch news items for timeline
     const newsQuery = await client.query(
       `SELECT id, title_es, title_en, date as sort_date, sol, martian_month, martian_year
        FROM news
@@ -371,7 +372,6 @@ app.get('/timeline', async (req, res) => {
     );
     const newsItems = newsQuery.rows.map(item => ({ ...item, type: 'news' }));
 
-    // Fetch mission items for timeline
     const missionsQuery = await client.query(
       `SELECT id, name_es as title_es, name_en as title_en, date_start as sort_date, sol, martian_month, martian_year
        FROM missions
@@ -381,10 +381,8 @@ app.get('/timeline', async (req, res) => {
 
     client.release();
 
-    // Combine and sort all timeline items
     const timelineItems = [...newsItems, ...missionItems].sort((a, b) => {
-      // Ensure dates are treated as Date objects for comparison
-      return new Date(a.sort_date) - new Date(b.sort_date); // Sort ascending by date for timeline
+      return new Date(a.sort_date) - new Date(b.sort_date);
     });
 
     res.json(timelineItems);
@@ -394,8 +392,7 @@ app.get('/timeline', async (req, res) => {
   }
 });
 
-// Ruta de ejemplo protegida
-app.get('/admin/test', authenticateToken, (req, res) => {
+app.get('/admin/test', authenticateToken, async (req, res) => {
   res.json({ message: `Bienvenido al área de administración, ${req.user.name}!` });
 });
 

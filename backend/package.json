@@ -16,7 +16,9 @@
     "express": "^4.19.2",
     "horizonte-marciano": "file:..",
     "jsonwebtoken": "^9.0.2",
-    "pg": "^8.16.3"
+    "multer": "^2.0.2",
+    "pg": "^8.16.3",
+    "sharp": "^0.33.3"
   },
   "devDependencies": {
     "supabase": "^2.39.2"

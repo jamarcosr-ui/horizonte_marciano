@@ -16,7 +16,7 @@ const NewsDetailPage = ({ T, lang }) => {
   useEffect(() => {
     const fetchArticle = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/news/${id}`);
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/news/${id}`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -62,7 +62,7 @@ const NewsDetailPage = ({ T, lang }) => {
           <p>Sol {article.sol}, {article.martian_month}, Año {article.martian_year}</p>
         </div>
         <img 
-          src={`/images/${article.image_file}`} 
+          src={`${import.meta.env.VITE_API_URL}/public/${article.image_file}`} 
           alt={title} 
           className="w-full h-96 object-cover rounded-2xl mb-8"
         />

@@ -1,6 +1,6 @@
 // src/App.jsx
 import { useEffect, useRef, useState } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Outlet } from "react-router-dom"; // Import Outlet
 import { IconLogo } from './components/Icons';
 import Footer from "./components/Footer";
 import Header from "./components/Header";
@@ -15,19 +15,35 @@ import NewsDetailPage from "./pages/NewsDetailPage";
 import MissionsListPage from "./pages/MissionsListPage";
 import MissionDetailPage from "./pages/MissionDetailPage";
 import ConverterPage from "./pages/ConverterPage";
-import CalendarPage from "./pages/CalendarPage"; // New: Import CalendarPage
-import AdminLoginPage from "./pages/AdminLoginPage"; // Import AdminLoginPage
-import AdminDashboardPage from "./pages/AdminDashboardPage"; // Import AdminDashboardPage
-import AdminNewsPage from "./pages/AdminNewsPage"; // Import AdminNewsPage
-import AdminMissionsPage from "./pages/AdminMissionsPage"; // Import AdminMissionsPage
-import ProtectedRoute from "./components/ProtectedRoute"; // Import ProtectedRoute
+import CalendarPage from "./pages/CalendarPage";
+import AdminLoginPage from "./pages/AdminLoginPage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
+import AdminNewsPage from "./pages/AdminNewsPage";
+import AdminMissionsPage from "./pages/AdminMissionsPage";
+import ProtectedRoute from "./components/ProtectedRoute";
+import AdminLayout from "./components/AdminLayout"; // Import AdminLayout
 
 // Import hooks
 import { useMartianCalendar } from "./hooks/useMartianCalendar";
 
 import "./index.css";
 
-
+// Layout for public-facing pages
+const PublicLayout = ({ T, lang, setLang, active, scrolled, sections, refs, showTop }) => (
+  <div className="min-h-screen w-full text-white bg-background selection:bg-orange-500/30">
+    <Header
+      T={T}
+      lang={lang}
+      setLang={setLang}
+      active={active}
+      scrolled={scrolled}
+      sections={sections}
+    />
+    <Outlet /> {/* Child routes will render here */}
+    <Footer ref={refs.refFooter} T={T} />
+    <ScrollToTopButton showTop={showTop} />
+  </div>
+);
 
 export default function App() {
   const [lang, setLang] = useState("es");
@@ -77,20 +93,12 @@ export default function App() {
 
   const { martianInfo } = useMartianCalendar();
 
-  const getImage = (file) => `/images/${file}`;
+  const getImage = (file) => `${import.meta.env.VITE_API_URL}/public/${file}`;
 
   return (
-    <div className="min-h-screen w-full text-white bg-background selection:bg-orange-500/30">
-      <Header
-        T={T}
-        lang={lang}
-        setLang={setLang}
-        active={active}
-        scrolled={scrolled}
-        sections={sections}
-      />
-
-      <Routes>
+    <Routes>
+      {/* Public Routes */}
+      <Route element={<PublicLayout {...{ T, lang, setLang, active, scrolled, sections, refs, showTop }} />}>
         <Route path="/" element={
           <>
             <Hero T={T} lang={lang} scrollTo={scrollTo} />
@@ -109,15 +117,17 @@ export default function App() {
         <Route path="/missions" element={<MissionsListPage T={T} lang={lang} />} />
         <Route path="/missions/:id" element={<MissionDetailPage T={T} lang={lang} />} />
         <Route path="/converter" element={<ConverterPage T={T} />} />
-        <Route path="/calendar" element={<CalendarPage T={T} />} /> {/* New: CalendarPage Route */}
-        <Route path="/admin/login" element={<AdminLoginPage />} />
-        <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboardPage /></ProtectedRoute>} /> {/* Admin Dashboard */}
-        <Route path="/admin/news" element={<ProtectedRoute><AdminNewsPage /></ProtectedRoute>} /> {/* Admin News Management */}
-        <Route path="/admin/missions" element={<ProtectedRoute><AdminMissionsPage /></ProtectedRoute>} /> {/* Admin Missions Management */}
-      </Routes>
+        <Route path="/calendar" element={<CalendarPage T={T} />} />
+      </Route>
 
-      <Footer ref={refs.refFooter} T={T} />
-      <ScrollToTopButton showTop={showTop} />
-    </div>
+      {/* Admin Routes */}
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+        <Route index element={<AdminDashboardPage />} />
+        <Route path="dashboard" element={<AdminDashboardPage />} />
+        <Route path="news" element={<AdminNewsPage />} />
+        <Route path="missions" element={<AdminMissionsPage />} />
+      </Route>
+    </Routes>
   );
 }

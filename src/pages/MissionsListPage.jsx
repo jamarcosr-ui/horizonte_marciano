@@ -8,6 +8,7 @@ const MissionsListPage = ({ T, lang }) => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const limit = 9;
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     const fetchMissions = async () => {
@@ -44,8 +45,6 @@ const MissionsListPage = ({ T, lang }) => {
     return <div className="container-page px-6 py-8 pt-32 text-center text-red-500">Error: {error}</div>;
   }
 
-  const [searchTerm, setSearchTerm] = useState('');
-
   return (
     <div className="container-page px-6 py-8 pt-32">
       <h1 className="text-4xl font-bold mb-8">{T.missions}</h1>
@@ -63,7 +62,7 @@ const MissionsListPage = ({ T, lang }) => {
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
         {missions.map((mission) => (
           <article key={mission.id} className="bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden flex flex-col">
-            <img src={`/images/${mission.image_file}`} alt={lang === 'es' ? mission.name_es : mission.name_en} className="w-full h-48 object-cover" />
+            <img src={`${import.meta.env.VITE_API_URL}/public/${mission.image_file}`} alt={lang === 'es' ? mission.name_es : mission.name_en} className="w-full h-48 object-cover" />
             <div className="p-6 flex flex-col flex-grow">
               <h2 className="text-xl font-bold mb-2">{lang === 'es' ? mission.name_es : mission.name_en}</h2>
               <p className="text-white/70 mb-4 flex-grow">{lang === 'es' ? mission.summary_es : mission.summary_en}</p>
