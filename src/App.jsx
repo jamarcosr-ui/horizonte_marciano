@@ -20,6 +20,7 @@ import AdminLoginPage from "./pages/AdminLoginPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminNewsPage from "./pages/AdminNewsPage";
 import AdminMissionsPage from "./pages/AdminMissionsPage";
+import AdminEventsPage from "./pages/AdminEventsPage"; // Import AdminEventsPage
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminLayout from "./components/AdminLayout"; // Import AdminLayout
 
@@ -124,9 +125,9 @@ export default function App() {
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
         <Route index element={<AdminDashboardPage />} />
-        <Route path="dashboard" element={<AdminDashboardPage />} />
         <Route path="news" element={<AdminNewsPage />} />
         <Route path="missions" element={<AdminMissionsPage />} />
+        <Route path="events" element={<AdminEventsPage />} />
       </Route>
     </Routes>
   );

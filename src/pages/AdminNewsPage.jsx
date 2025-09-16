@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import AdminNewsForm from '../components/AdminNewsForm';
-
 const AdminNewsPage = () => {
   const { isAuthenticated, logout } = useAuth();
   const [news, setNews] = useState([]);
@@ -17,6 +16,7 @@ const AdminNewsPage = () => {
       fetchNews();
     }
   }, [isAuthenticated]);
+
 
   const fetchNews = async () => {
     try {

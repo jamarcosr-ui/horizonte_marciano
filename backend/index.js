@@ -176,11 +176,41 @@ app.get('/news/:id', async (req, res) => {
 });
 
 app.get('/admin/news', authenticateToken, async (req, res) => {
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = parseInt(req.query.limit, 10) || 10; // Default limit for admin news
+  const offset = (page - 1) * limit;
+  const searchTerm = req.query.search ? req.query.search.toLowerCase() : '';
+
   try {
     const client = await pool.connect();
-    const result = await client.query('SELECT * FROM news ORDER BY date DESC');
+    let whereClauses = [];
+    let queryParams = [];
+    let paramIndex = 1;
+
+    if (searchTerm) {
+      whereClauses.push(`(LOWER(title_es) LIKE $${paramIndex} OR LOWER(title_en) LIKE $${paramIndex})`);
+      queryParams.push(`%${searchTerm}%`);
+      paramIndex++;
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const totalQuery = `SELECT COUNT(*) FROM news ${whereSql}`;
+    const totalResult = await client.query(totalQuery, whereClauses.length > 0 ? queryParams : []);
+    const total = parseInt(totalResult.rows[0].count, 10);
+
+    const newsQuery = `SELECT * FROM news ${whereSql} ORDER BY date DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    const newsParams = [...queryParams, limit, offset];
+    const newsResult = await client.query(newsQuery, newsParams);
+
     client.release();
-    res.json(result.rows);
+
+    res.json({
+      news: newsResult.rows,
+      total: total,
+      page,
+      limit,
+    });
   } catch (error) {
     console.error('Error al obtener todas las noticias para administración:', error);
     res.status(500).send('❌ Error al obtener noticias para administración.');
@@ -188,12 +218,12 @@ app.get('/admin/news', authenticateToken, async (req, res) => {
 });
 
 app.post('/admin/news', authenticateToken, async (req, res) => {
-  const { title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline } = req.body;
+  const { title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'INSERT INTO news (title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *',
-      [title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline]
+      'INSERT INTO news (title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *',
+      [title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year]
     );
     client.release();
     res.status(201).json(result.rows[0]);
@@ -205,12 +235,12 @@ app.post('/admin/news', authenticateToken, async (req, res) => {
 
 app.put('/admin/news/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
-  const { title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline } = req.body;
+  const { title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'UPDATE news SET title_es = $1, title_en = $2, excerpt_es = $3, excerpt_en = $4, content_es = $5, content_en = $6, image_file = $7, date = $8, tag = $9, hero = $10, sol = $11, martian_month = $12, martian_year = $13, show_on_timeline = $14 WHERE id = $15 RETURNING *',
-      [title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, show_on_timeline, id]
+      'UPDATE news SET title_es = $1, title_en = $2, excerpt_es = $3, excerpt_en = $4, content_es = $5, content_en = $6, image_file = $7, date = $8, tag = $9, hero = $10, sol = $11, martian_month = $12, martian_year = $13 WHERE id = $14 RETURNING *',
+      [title_es, title_en, excerpt_es, excerpt_en, content_es, content_en, image_file, date, tag, hero, sol, martian_month, martian_year, id]
     );
     client.release();
     if (result.rows.length === 0) {
@@ -298,11 +328,41 @@ app.get('/missions/:id', async (req, res) => {
 });
 
 app.get('/admin/missions', authenticateToken, async (req, res) => {
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = parseInt(req.query.limit, 10) || 10; // Default limit for admin missions
+  const offset = (page - 1) * limit;
+  const searchTerm = req.query.search ? req.query.search.toLowerCase() : '';
+
   try {
     const client = await pool.connect();
-    const result = await client.query('SELECT * FROM missions ORDER BY date_start DESC');
+    let whereClauses = [];
+    let queryParams = [];
+    let paramIndex = 1;
+
+    if (searchTerm) {
+      whereClauses.push(`(LOWER(name_es) LIKE $${paramIndex} OR LOWER(name_en) LIKE $${paramIndex})`);
+      queryParams.push(`%${searchTerm}%`);
+      paramIndex++;
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const totalQuery = `SELECT COUNT(*) FROM missions ${whereSql}`;
+    const totalResult = await client.query(totalQuery, whereClauses.length > 0 ? queryParams : []);
+    const total = parseInt(totalResult.rows[0].count, 10);
+
+    const missionsQuery = `SELECT * FROM missions ${whereSql} ORDER BY date_start DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    const missionsParams = [...queryParams, limit, offset];
+    const missionsResult = await client.query(missionsQuery, missionsParams);
+
     client.release();
-    res.json(result.rows);
+
+    res.json({
+      missions: missionsResult.rows,
+      total: total,
+      page,
+      limit,
+    });
   } catch (error) {
     console.error('Error al obtener todas las misiones para administración:', error);
     res.status(500).send('❌ Error al obtener misiones para administración.');
@@ -310,12 +370,12 @@ app.get('/admin/missions', authenticateToken, async (req, res) => {
 });
 
 app.post('/admin/missions', authenticateToken, async (req, res) => {
-  const { name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline } = req.body;
+  const { name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'INSERT INTO missions (name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *',
-      [name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline]
+      'INSERT INTO missions (name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *',
+      [name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year]
     );
     client.release();
     res.status(201).json(result.rows[0]);
@@ -327,12 +387,12 @@ app.post('/admin/missions', authenticateToken, async (req, res) => {
 
 app.put('/admin/missions/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
-  const { name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline } = req.body;
+  const { name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year } = req.body;
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'UPDATE missions SET name_es = $1, name_en = $2, type = $3, status = $4, date_start = $5, date_end = $6, summary_es = $7, summary_en = $8, content_es = $9, content_en = $10, image_file = $11, sol = $12, martian_month = $13, martian_year = $14, show_on_timeline = $15 WHERE id = $16 RETURNING *',
-      [name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, show_on_timeline, id]
+      'UPDATE missions SET name_es = $1, name_en = $2, type = $3, status = $4, date_start = $5, date_end = $6, summary_es = $7, summary_en = $8, content_es = $9, content_en = $10, image_file = $11, sol = $12, martian_month = $13, martian_year = $14 WHERE id = $15 RETURNING *',
+      [name_es, name_en, type, status, date_start, date_end, summary_es, summary_en, content_es, content_en, image_file, sol, martian_month, martian_year, id]
     );
     client.release();
     if (result.rows.length === 0) {
@@ -361,36 +421,126 @@ app.delete('/admin/missions/:id', authenticateToken, async (req, res) => {
   }
 });
 
-app.get('/timeline', async (req, res) => {
+// --- Eventos Endpoints ---
+
+app.post('/api/events', authenticateToken, async (req, res) => {
+  const { titulo, event_date, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year } = req.body;
+
+  // Basic validation
+  if (!titulo || !event_date || !tipo_evento) {
+    return res.status(400).json({ error: 'titulo, event_date, and tipo_evento are required.' });
+  }
+
   try {
     const client = await pool.connect();
-
-    const newsQuery = await client.query(
-      `SELECT id, title_es, title_en, date as sort_date, sol, martian_month, martian_year
-       FROM news
-       WHERE show_on_timeline = TRUE`
+    const result = await client.query(
+      'INSERT INTO eventos (titulo, event_date, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
+      [titulo, event_date, tipo_evento, descripcion, mission_id || null, news_id || null, sol || null, martian_month || null, martian_year || null] // Use null if not provided
     );
-    const newsItems = newsQuery.rows.map(item => ({ ...item, type: 'news' }));
-
-    const missionsQuery = await client.query(
-      `SELECT id, name_es as title_es, name_en as title_en, date_start as sort_date, sol, martian_month, martian_year
-       FROM missions
-       WHERE show_on_timeline = TRUE`
-    );
-    const missionItems = missionsQuery.rows.map(item => ({ ...item, type: 'mission' }));
-
     client.release();
-
-    const timelineItems = [...newsItems, ...missionItems].sort((a, b) => {
-      return new Date(a.sort_date) - new Date(b.sort_date);
-    });
-
-    res.json(timelineItems);
-  } catch (err) {
-    console.error('Error fetching timeline data:', err);
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error creating event:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+app.get('/api/events', async (req, res) => {
+  const { startDate, endDate, mission_id, news_id } = req.query;
+
+  try {
+    const client = await pool.connect();
+    let query = `
+      SELECT
+        e.*,
+        m.name_es AS mission_name_es,
+        m.name_en AS mission_name_en,
+        n.title_es AS news_title_es,
+        n.title_en AS news_title_en
+      FROM
+        eventos e
+      LEFT JOIN
+        missions m ON e.mission_id = m.id
+      LEFT JOIN
+        news n ON e.news_id = n.id
+    `;
+    const params = [];
+    const whereClauses = [];
+    let paramIndex = 1;
+
+    if (startDate && endDate) {
+      whereClauses.push(`e.event_date BETWEEN $${paramIndex} AND $${paramIndex + 1}`);
+      params.push(startDate, endDate);
+      paramIndex += 2;
+    }
+    if (mission_id) {
+      whereClauses.push(`e.mission_id = $${paramIndex}`);
+      params.push(mission_id);
+      paramIndex++;
+    }
+    if (news_id) {
+      whereClauses.push(`e.news_id = $${paramIndex}`);
+      params.push(news_id);
+      paramIndex++;
+    }
+
+    if (whereClauses.length > 0) {
+      query += ' WHERE ' + whereClauses.join(' AND ');
+    }
+
+    query += ' ORDER BY e.event_date DESC';
+
+    const result = await client.query(query, params);
+    client.release();
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching events:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+
+app.put('/api/events/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const { titulo, event_date, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year } = req.body;
+
+  if (!titulo || !event_date || !tipo_evento) {
+    return res.status(400).json({ error: 'titulo, event_date, and tipo_evento are required.' });
+  }
+
+  try {
+    const client = await pool.connect();
+    const result = await client.query(
+      'UPDATE eventos SET titulo = $1, event_date = $2, tipo_evento = $3, descripcion = $4, mission_id = $5, news_id = $6, sol = $7, martian_month = $8, martian_year = $9 WHERE id = $10 RETURNING *',
+      [titulo, event_date, tipo_evento, descripcion, mission_id || null, news_id || null, sol || null, martian_month || null, martian_year || null, id]
+    );
+    client.release();
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Evento no encontrado' });
+    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(`Error updating event with ID ${id}:`, error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+app.delete('/api/events/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const client = await pool.connect();
+    const result = await client.query('DELETE FROM eventos WHERE id = $1 RETURNING *', [id]);
+    client.release();
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Evento no encontrado' });
+    }
+    res.status(204).send();
+  } catch (error) {
+    console.error(`Error deleting event with ID ${id}:`, error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 
 app.get('/admin/test', authenticateToken, async (req, res) => {
   res.json({ message: `Bienvenido al área de administración, ${req.user.name}!` });

@@ -23,16 +23,14 @@ const AdminMissionsPage = () => {
       setError('');
       const token = localStorage.getItem('accessToken');
       const response = await axios.get(API_URL, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
       setMissions(response.data);
     } catch (err) {
       console.error('Error fetching missions:', err);
       setError('Error al cargar las misiones.');
       if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-        logout(); // Token expired or invalid
+        logout();
       }
     }
   };
@@ -42,23 +40,17 @@ const AdminMissionsPage = () => {
       setError('');
       const token = localStorage.getItem('accessToken');
       if (editingMission) {
-        // Update existing mission
         await axios.put(`${API_URL}/${editingMission.id}`, missionData, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         });
       } else {
-        // Create new mission
         await axios.post(API_URL, missionData, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         });
       }
       setShowForm(false);
       setEditingMission(null);
-      fetchMissions(); // Refresh missions list
+      fetchMissions();
     } catch (err) {
       console.error('Error saving mission:', err);
       setError('Error al guardar la misión.');
@@ -71,11 +63,9 @@ const AdminMissionsPage = () => {
         setError('');
         const token = localStorage.getItem('accessToken');
         await axios.delete(`${API_URL}/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         });
-        fetchMissions(); // Refresh missions list
+        fetchMissions();
       } catch (err) {
         console.error('Error deleting mission:', err);
         setError('Error al eliminar la misión.');

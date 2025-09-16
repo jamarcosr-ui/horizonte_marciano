@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext'; // Import useAuth
 
 const AdminLoginPage = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const { login } = useAuth(); // Get the login function from context
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -16,8 +18,8 @@ const AdminLoginPage = () => {
         username,
         password,
       });
-      localStorage.setItem('accessToken', response.data.accessToken);
-      navigate('/admin/dashboard'); // Redirect to admin dashboard after successful login
+      login(response.data.accessToken); // Use the context's login function
+      navigate('/admin'); // Redirect to admin dashboard
     } catch (err) {
       setError('Credenciales inválidas. Inténtalo de nuevo.');
       console.error('Login error:', err);

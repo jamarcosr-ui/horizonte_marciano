@@ -1,51 +1,63 @@
-# Informe del Proyecto: Horizonte Marciano
+# Informe del Proyecto
 
-## 1. Resumen del Proyecto
+## 15 de septiembre de 2025
 
-"Horizonte Marciano" es una aplicación web full-stack que proporciona información sobre Marte, incluyendo noticias, misiones, una línea de tiempo y un calendario. La aplicación se construye con React, Vite y Tailwind CSS en el frontend, y un backend con Node.js, Express y PostgreSQL (gestionado a través de Supabase).
+### Problemas y Soluciones:
 
-## 2. Estado Actual de Implementación
+*   **Problema Inicial: Conexión Rechazada al Backend (`ERR_CONNECTION_REFUSED`)**
+    *   **Diagnóstico:** El frontend no podía conectarse al servidor backend en `http://localhost:3001`. Se identificó que el servidor no estaba en ejecución o que el puerto estaba ocupado por otro proceso.
+    *   **Resolución:**
+        1.  Se utilizó `netstat` para identificar el PID del proceso que ocupaba el puerto 3001.
+        2.  Se terminó el proceso identificado usando `taskkill`.
+        3.  Se inició el servidor backend en segundo plano (`node index.js &`) dentro del directorio `backend`.
 
-### 2.1. Funcionalidades Principales
+### Refactorización del Panel de Administración:
 
-*   **Arquitectura Full-Stack:** Implementación completa de la arquitectura con frontend (React/Vite/Tailwind) y backend (Node.js/Express/PostgreSQL).
-*   **Contenido Dinámico:** Noticias, Misiones y Cronología obtienen sus datos de la base de datos PostgreSQL.
-    *   Paginación implementada para listas de noticias y misiones.
-*   **Navegación:** Enrutamiento completo entre páginas (Inicio, Noticias, Misiones, Calendario, Convertidor, Páginas de Detalle, Panel de Administración) utilizando `react-router-dom`.
-*   **Reloj Dual (MTC/UTC):** Visualización en tiempo real del Tiempo Coordinado de Marte (MTC) y UTC.
-*   **Interfaz de Usuario (UI):**
-    *   Diseño responsivo y coherente.
-    *   Componentes de pie de página y calendario mejorados.
-    *   Lógica de calendario y conversión de fechas modularizada en hooks (`useMartianCalendar`, `useMarsConverter`).
-*   **Búsqueda y Filtrado:**
-    *   Funcionalidad de búsqueda y filtrado en el lado del servidor para Noticias (por título/contenido y etiquetas) y Misiones (por nombre/descripción).
-    *   Integración de inputs de búsqueda y filtros en el frontend.
+*   **Solicitud del Usuario:** Mejorar la estructura del panel de administración, que se consideraba mal estructurado.
+*   **Cambios Realizados:**
+    1.  **`src/components/AdminLayout.jsx`**: Se refactorizó para incluir el encabezado (con el título "Panel de Administración" y el botón "Cerrar Sesión") y la barra lateral de navegación. Esto asegura una disposición consistente en todas las páginas de administración y facilita la adición de nuevas secciones. Los enlaces de navegación ahora se gestionan mediante un array de objetos para mayor mantenibilidad.
+    2.  **`src/pages/AdminDashboardPage.jsx`**: Se simplificó para contener únicamente un mensaje de bienvenida, ya que la estructura de diseño (encabezado y barra lateral) ahora es proporcionada por `AdminLayout.jsx`.
+    3.  **`src/App.jsx`**: Se limpió la configuración de rutas eliminando una ruta redundante `path="dashboard"` para `AdminDashboardPage`, ya que la ruta `index` ya maneja la misma funcionalidad.
 
-### 2.2. Panel de Administración
+### Recurrencia del Problema de Conexión:
 
-*   **Autenticación Segura:** Sistema de login para administradores con JWT y rutas protegidas.
-*   **Gestión de Noticias (CRUD):** Funcionalidades completas para crear, leer, actualizar y eliminar noticias.
-*   **Gestión de Misiones (CRUD):** Funcionalidades completas para crear, leer, actualizar y eliminar misiones.
-*   **Gestión de Imágenes:** Conversión automática a WebP, deduplicación y estandarización de URLs de imágenes.
-*   **Formularios Mejorados:** Formularios de misión con desplegables para tipo, estado y mes marciano.
-*   **Soporte Multi-idioma:** Implementado para tipos de misión, estados y filtros.
+*   **Problema:** Después de la refactorización del panel de administración, el error `ERR_CONNECTION_REFUSED` volvió a aparecer al intentar cargar noticias y misiones.
+*   **Resolución:** Se reinició el servidor backend en segundo plano (`node index.js &`), lo que solucionó nuevamente el problema de conexión.
 
-### 2.3. Mejoras Técnicas y Refactorización
+---
 
-*   **Centralización de API URL:** La URL del backend se gestiona mediante una variable de entorno (`VITE_API_URL`).
-*   **Eliminación de Datos Estáticos:** Archivos `.json` de datos estáticos han sido eliminados, ya que toda la información es dinámica.
-*   **Corrección de Errores:** Solucionados errores de enrutamiento en el backend, "prop drilling" en el frontend, errores de importación/sintaxis y problemas de cálculo de tiempo marciano.
+## 16 de septiembre de 2025
 
-## 3. Tareas Pendientes para la Finalización del Proyecto
+### Finalización de la Tarea del Panel de Administración
 
-1.  **Clarificación y Refinamiento de Fechas Marcianas:**
-    *   Asegurar la correcta visualización y funcionamiento de las fechas de lanzamiento de misiones, especialmente en relación con la distinción entre fechas "pasadas" y "no pasadas" en el contexto marciano.
-    *   Confirmar que el desplegable de los 18 meses marcianos en el formulario de misiones funciona como se espera y cubre todos los escenarios.
-2.  **Verificación de Visualización de Fechas en Misiones (Homepage):**
-    *   Confirmar visualmente que las fechas terrestres y marcianas se muestran correctamente en las tarjetas de misión de la página de inicio.
-3.  **Verificación de Visualización de Imágenes en Noticias (Homepage):**
-    *   Confirmar visualmente que las imágenes de las noticias destacadas se visualizan correctamente en la página de inicio.
-4.  **Implementación de Pruebas:**
-    *   Desarrollar pruebas unitarias y de integración para asegurar la fiabilidad y estabilidad del código base.
-5.  **Optimización de Carga de Imágenes:**
-    *   Revisar y optimizar la estrategia de carga de imágenes para mejorar el rendimiento general de la aplicación.
+*   **Resumen:** Se completó la reestructuración del panel de administración. El nuevo dashboard ahora sirve como un punto de acceso centralizado y bien estructurado para todas las secciones de gestión, solucionando los problemas de organización del diseño anterior.
+*   **Estado:** La tarea se considera finalizada.
+
+### Actualización de la Tabla `eventos`
+
+*   **Cambios en el Esquema:** Se modificó la tabla `public.eventos` para incluir las siguientes columnas y restricciones de clave externa:
+    *   `mission_id` (UUID, nulo): Clave externa que referencia `id` en la tabla `missions`. Configurada con `on delete set null`.
+    *   `news_id` (UUID, nulo): Clave externa que referencia `id` en la tabla `news`. Configurada con `on delete set null`.
+*   **Propósito:** Estas adiciones permiten vincular eventos directamente con misiones y noticias, facilitando la gestión y visualización de contenido relacionado.
+
+### Implementación de Vinculación de Eventos y Mejoras en la Visualización
+
+*   **Backend (`backend/index.js`):**
+    *   Se confirmó que el endpoint `/api/events` ya realiza `LEFT JOIN` con las tablas `missions` y `news` para recuperar `mission_name_es`, `news_title_es`, etc., lo que permite la vinculación de eventos con misiones y noticias.
+*   **Frontend - Página de Calendario (`src/pages/CalendarPage.jsx`):**
+    *   Se implementó el sombreado visual para los días que contienen eventos, reemplazando el indicador de punto pequeño anterior.
+    *   Se mejoró la lista de eventos que se muestra al hacer clic en un día para incluir enlaces clicables a los artículos de misiones o noticias asociados.
+*   **Frontend - Componente de Línea de Tiempo (`src/Timeline.jsx`):**
+    *   Se confirmó que la lógica existente ya soporta la visualización de enlaces a misiones y noticias relacionadas, ahora completamente funcional con los datos actualizados del backend.
+*   **Formulario de Administración de Eventos (`src/components/AdminEventForm.jsx`):**
+    *   Se verificó que el formulario ya incluye la funcionalidad para seleccionar y vincular eventos a misiones y noticias a través de menús desplegables, obteniendo los datos de `/admin/missions` y `/admin/news`.
+*   **Corrección de Errores:**
+    *   Se resolvió un error de sintaxis preexistente en `src/pages/AdminNewsPage.jsx` que impedía la compilación exitosa del proyecto.
+*   **Estado de Compilación del Proyecto:**
+    *   El proyecto se compiló con éxito después de todas las modificaciones, asegurando que no se introdujeron nuevos errores.
+*   **Estado:** La tarea de vinculación de eventos y mejoras en la visualización se considera finalizada.
+
+### Próximos Pasos - Administración de Eventos
+
+*   **Observación del Usuario:** El usuario ha señalado que no se observan cambios en los formularios de administración de noticias y misiones con respecto a los eventos. Se ha planteado la necesidad de un formulario específico para eventos que permita su vinculación con noticias y misiones.
+*   **Planificación:** Se procederá a revisar y, si es necesario, crear o adaptar un formulario de administración de eventos (`AdminEventForm.jsx`) para asegurar que la vinculación con noticias y misiones sea clara y funcional desde la interfaz de administración.

@@ -36,7 +36,7 @@ const TimelineSection = React.forwardRef(({ T }, ref) => { // Removed timelineEv
   useEffect(() => {
     const fetchTimelineData = async () => {
       try {
-        const response = await fetch('http://localhost:3001/timeline');
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/events`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }

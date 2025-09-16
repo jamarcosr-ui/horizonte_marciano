@@ -16,7 +16,6 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
     sol: '',
     martian_month: '',
     martian_year: '',
-    show_on_timeline: false,
   });
   const [selectedImageFile, setSelectedImageFile] = useState(null); // To store the file object
 
@@ -36,7 +35,6 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
         sol: initialData.sol || '',
         martian_month: initialData.martian_month || '',
         martian_year: initialData.martian_year || '',
-        show_on_timeline: initialData.show_on_timeline || false,
       });
       setSelectedImageFile(null); // Clear selected file on initialData change
     } else {
@@ -55,7 +53,6 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
         sol: '',
         martian_month: '',
         martian_year: '',
-        show_on_timeline: false,
       });
       setSelectedImageFile(null);
     }
@@ -179,10 +176,6 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
           <div className="flex items-center">
             <input type="checkbox" id="hero" name="hero" checked={formData.hero} onChange={handleChange} className="h-4 w-4 text-brand focus:ring-brand border-gray-700 rounded" />
             <label htmlFor="hero" className="ml-2 block text-sm text-gray-300">Marcar como Noticia Hero</label>
-          </div>
-          <div className="flex items-center">
-            <input type="checkbox" id="show_on_timeline" name="show_on_timeline" checked={formData.show_on_timeline} onChange={handleChange} className="h-4 w-4 text-brand focus:ring-brand border-gray-700 rounded" />
-            <label htmlFor="show_on_timeline" className="ml-2 block text-sm text-gray-300">Mostrar en Cronología</label>
           </div>
       </div>
 

@@ -1,16 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import SectionPill from '../components/SectionPill';
 import {
   MONTH_NAMES,
   getMonthLength,
   getSolsSinceMartianEpoch,
   getEarthDate,
-  getEarthDateObject
+  getEarthDateObject,
+  getMartianDate
 } from '../hooks/useMarsConverter';
 import { isCoincidenceDay, getCoincidenceTime } from '../hooks/useCoincidence';
-import { useMartianCalendar } from '../hooks/useMartianCalendar'; // Import the hook
+import { useMartianCalendar } from '../hooks/useMartianCalendar';
 
-const Calendar = ({ year, month, day, currentMartianYear, currentMartianMonth, goToNextMonth, goToPreviousMonth, goToNextYear, goToPreviousYear, onSolClick, selectedMartianDate }) => {
+// Helper to format a date object to 'YYYY-MM-DD' string
+const toYYYYMMDD = (date) => date.toISOString().split('T')[0];
+
+const Calendar = ({ year, month, day, currentMartianYear, currentMartianMonth, goToNextMonth, goToPreviousMonth, goToNextYear, goToPreviousYear, onSolClick, selectedMartianDate, eventsByDate }) => {
   const solsInMonth = getMonthLength(year, month);
   const firstSolOfMonthTotal = getSolsSinceMartianEpoch(year, month, 1);
   const startOffset = firstSolOfMonthTotal % 7;
@@ -22,15 +27,18 @@ const Calendar = ({ year, month, day, currentMartianYear, currentMartianMonth, g
     ));
     const solElements = sols.map((sol) => {
       const earthDate = getEarthDateObject(year, month, sol);
+      const earthDateString = toYYYYMMDD(earthDate);
       const isCoincidence = isCoincidenceDay(earthDate);
+      const hasEvents = eventsByDate.has(earthDateString);
 
       return (
         <div
           key={sol}
-          className={`h-24 p-1 border-t border-l border-white/10 flex flex-col items-center justify-center cursor-pointer transition-all duration-200
+          className={`h-24 p-1 border-t border-l border-white/10 flex flex-col items-center justify-center cursor-pointer transition-all duration-200 relative
             ${sol === day && year === currentMartianYear && month === currentMartianMonth ? 'bg-brand text-white' : 'hover:bg-white/10'}
             ${selectedMartianDate && selectedMartianDate.year === year && selectedMartianDate.month === month && selectedMartianDate.sol === sol ? 'ring-2 ring-brand-light' : ''}
             ${isCoincidence ? 'bg-green-500/20' : ''}
+            ${hasEvents ? 'bg-orange-500/20' : ''}
           `}
           onClick={() => onSolClick(year, month, sol)}
           title={isCoincidence ? "Día de coincidencia horaria" : ""}
@@ -65,22 +73,63 @@ const Calendar = ({ year, month, day, currentMartianYear, currentMartianMonth, g
   );
 };
 
-const CalendarPage = ({ T }) => { // Renamed and removed ref, isAside
-  const { martianInfo } = useMartianCalendar(); // Use the hook directly
-
-  const [calendarYear, setCalendarYear] = useState(martianInfo ? martianInfo.martianYear : 1);
-  const [calendarMonth, setCalendarMonth] = useState(martianInfo ? martianInfo.martianMonth : 0);
+const CalendarPage = ({ T }) => {
+  const { martianInfo } = useMartianCalendar(); // For live current day highlight
+  const [initialMartianInfo] = useState(() => getMartianDate(new Date()));
+  
+  const [calendarYear, setCalendarYear] = useState(initialMartianInfo.martianYear);
+  const [calendarMonth, setCalendarMonth] = useState(initialMartianInfo.martianMonth);
   const [selectedMartianDate, setSelectedMartianDate] = useState(null);
   const [convertedEarthDateRange, setConvertedEarthDateRange] = useState(null);
   const [coincidenceTime, setCoincidenceTime] = useState(null);
+  
+  const isInitialized = useRef(false);
 
-  // Sync calendar with current martian date when it loads
+  // State for events
+  const [eventsByDate, setEventsByDate] = useState(new Map());
+  const [selectedDayEvents, setSelectedDayEvents] = useState([]);
+  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
+
   useEffect(() => {
-    if (martianInfo) {
-      setCalendarYear(martianInfo.martianYear);
-      setCalendarMonth(martianInfo.martianMonth);
-    }
-  }, [martianInfo]);
+    // Set the flag once the component has mounted and states are initialized
+    isInitialized.current = true;
+  }, []);
+
+  // Fetch events when calendar month/year changes
+  useEffect(() => {
+    if (!isInitialized.current) return;
+
+    const fetchEventsForMonth = async () => {
+      setIsLoadingEvents(true);
+      const firstDay = getEarthDateObject(calendarYear, calendarMonth, 1);
+      const lastSol = getMonthLength(calendarYear, calendarMonth);
+      const lastDay = getEarthDateObject(calendarYear, calendarMonth, lastSol);
+
+      const startDate = toYYYYMMDD(firstDay);
+      const endDate = toYYYYMMDD(lastDay);
+
+      try {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/events?startDate=${startDate}&endDate=${endDate}`);
+        const events = response.data;
+        const eventsMap = new Map();
+        events.forEach(event => {
+          const eventDate = event.event_date.split('T')[0]; // Ensure we only use the date part
+          if (!eventsMap.has(eventDate)) {
+            eventsMap.set(eventDate, []);
+          }
+          eventsMap.get(eventDate).push(event);
+        });
+        setEventsByDate(eventsMap);
+      } catch (error) {
+        console.error("Error fetching events:", error);
+        setEventsByDate(new Map()); // Clear on error
+      } finally {
+        setIsLoadingEvents(false);
+      }
+    };
+
+    fetchEventsForMonth();
+  }, [calendarYear, calendarMonth]);
 
   const goToNextMonth = () => {
     if (calendarMonth === 17) {
@@ -104,49 +153,84 @@ const CalendarPage = ({ T }) => { // Renamed and removed ref, isAside
   const handleSolClick = (year, month, sol) => {
     setSelectedMartianDate({ year, month, sol });
     setCoincidenceTime(null);
+    setSelectedDayEvents([]); // Clear previous day's events
 
-    // Calculate and set Earth date range for the selected sol
+    const earthDate = getEarthDateObject(year, month, sol);
+    const earthDateString = toYYYYMMDD(earthDate);
+
+    if (eventsByDate.has(earthDateString)) {
+      setSelectedDayEvents(eventsByDate.get(earthDateString));
+    }
+
     const earthInfoStart = getEarthDate(year, month, sol, "00:00:00");
     const earthInfoEnd = getEarthDate(year, month, sol, "23:59:59");
     setConvertedEarthDateRange({ start: `${earthInfoStart.earthDate} ${earthInfoStart.earthTime}`, end: `${earthInfoEnd.earthDate} ${earthInfoEnd.earthTime}` });
 
-    // Check for and calculate coincidence time
-    const earthDateAtSolStart = getEarthDateObject(year, month, sol);
-    const coincidenceDate = getCoincidenceTime(earthDateAtSolStart);
+    const coincidenceDate = getCoincidenceTime(earthDate);
     if (coincidenceDate) {
       const timeString = coincidenceDate.toUTCString().match(/(\d{2}:\d{2}:\d{2})/)[0];
       setCoincidenceTime(timeString);
     }
   };
 
-  if (!martianInfo) return null; // Use martianInfo instead of currentMartianDate
+  if (!martianInfo || !initialMartianInfo) return null;
 
   return (
-    <section className={`section scroll-offset-header pt-20`}> {/* Removed ref, isAside */}
+    <section className={`section scroll-offset-header pt-20`}>
       <SectionPill>{T.calendarTitle}</SectionPill>
       <div className="mt-4">
         <Calendar
           year={calendarYear}
           month={calendarMonth}
-          day={martianInfo.martianDay} // Use martianInfo
-          currentMartianYear={martianInfo.martianYear} // Use martianInfo
-          currentMartianMonth={martianInfo.martianMonth} // Use martianInfo
+          day={martianInfo.martianDay}
+          currentMartianYear={martianInfo.martianYear}
+          currentMartianMonth={martianInfo.martianMonth}
           goToNextMonth={goToNextMonth}
           goToPreviousMonth={goToPreviousMonth}
           goToNextYear={goToNextYear}
           goToPreviousYear={goToPreviousYear}
           onSolClick={handleSolClick}
           selectedMartianDate={selectedMartianDate}
+          eventsByDate={eventsByDate}
         />
         {selectedMartianDate && (
-          <div className="mt-4 p-4 bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl text-center space-y-2">
+          <div className="mt-4 p-4 bg-surface/70 backdrop-blur-lg border border-white/10 rounded-2xl space-y-4">
+            {/* Date Conversion Info */}
             <div>
               <p className="text-lg font-bold">Sol {selectedMartianDate.sol} de {MONTH_NAMES[selectedMartianDate.month].es}, Año {selectedMartianDate.year}</p>
               <p className="text-md text-white/70">Corresponde a (UTC):</p>
               <p className="text-sm text-white/70">{convertedEarthDateRange.start} - {convertedEarthDateRange.end}</p>
             </div>
+
+            {/* Events Info */}
+            {selectedDayEvents.length > 0 && (
+              <div className="pt-4 border-t border-orange-500/30">
+                <h4 className="text-md font-bold text-orange-400 mb-2">Eventos de este día:</h4>
+                <ul className="space-y-2">
+                  {selectedDayEvents.map(event => (
+                    <li key={event.id} className="text-left">
+                      <p className="font-semibold">{event.titulo}</p>
+                      <p className="text-sm text-white/70">Tipo: {event.tipo_evento}</p>
+                      {event.mission_id && event.mission_name_es && (
+                        <p className="text-sm text-white/70 mt-1">
+                          Misión: <a href={`/missions/${event.mission_id}`} className="text-blue-400 hover:underline">{event.mission_name_es}</a>
+                        </p>
+                      )}
+                      {event.news_id && event.news_title_es && (
+                        <p className="text-sm text-white/70 mt-1">
+                          Noticia: <a href={`/news/${event.news_id}`} className="text-blue-400 hover:underline">{event.news_title_es}</a>
+                        </p>
+                      )}
+                      {event.descripcion && <p className="mt-2 text-sm text-white/80">{event.descripcion}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Coincidence Info */}
             {coincidenceTime && (
-              <div className="pt-2 border-t border-green-500/30">
+              <div className="pt-4 border-t border-green-500/30">
                 <p className="text-md font-bold text-green-400">¡Día de Coincidencia Horaria!</p>
                 <p className="text-sm text-white/80">La hora coincide exactamente a las:</p>
                 <p className="text-xl font-mono text-green-300">{coincidenceTime}</p>
@@ -159,5 +243,5 @@ const CalendarPage = ({ T }) => { // Renamed and removed ref, isAside
   );
 };
 
-CalendarPage.displayName = 'CalendarPage'; // Renamed
+CalendarPage.displayName = 'CalendarPage';
 export default CalendarPage;

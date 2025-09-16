@@ -17,7 +17,6 @@ const AdminMissionForm = ({ initialData, onSubmit, onCancel }) => {
     content_es: '',
     content_en: '',
     image_file: '',
-    show_on_timeline: false,
     sol: '',
     martian_month: MONTH_NAMES[0].es, // Default to the first Martian month (Spanish name)
     martian_year: '',
@@ -38,7 +37,6 @@ const AdminMissionForm = ({ initialData, onSubmit, onCancel }) => {
         content_es: initialData.content_es || '',
         content_en: initialData.content_en || '',
         image_file: initialData.image_file || '',
-        show_on_timeline: initialData.show_on_timeline || false,
         sol: initialData.sol || '',
         martian_month: initialData.martian_month || MONTH_NAMES[0].es,
         martian_year: initialData.martian_year || '',
@@ -57,7 +55,6 @@ const AdminMissionForm = ({ initialData, onSubmit, onCancel }) => {
         content_es: '',
         content_en: '',
         image_file: '',
-        show_on_timeline: false,
         sol: '',
         martian_month: MONTH_NAMES[0].es,
         martian_year: '',
@@ -198,14 +195,6 @@ const AdminMissionForm = ({ initialData, onSubmit, onCancel }) => {
         <div>
           <label htmlFor="martian_year" className="block text-sm font-medium text-gray-300">Año Marciano</label>
           <input type="number" id="martian_year" name="martian_year" value={formData.martian_year} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-white" />
-        </div>
-      </div>
-
-      {/* Checkboxes */}
-      <div className="flex items-center space-x-6 border-t border-gray-700 pt-6 mt-6">
-        <div className="flex items-center">
-          <input type="checkbox" id="show_on_timeline" name="show_on_timeline" checked={formData.show_on_timeline} onChange={handleChange} className="h-4 w-4 text-brand focus:ring-brand border-gray-700 rounded" />
-          <label htmlFor="show_on_timeline" className="ml-2 block text-sm text-gray-300">Mostrar en Cronología</label>
         </div>
       </div>
 
