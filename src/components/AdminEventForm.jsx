@@ -27,11 +27,12 @@ const AdminEventForm = ({ initialData, onSubmit, onCancel }) => { // Added initi
 
   const [formData, setFormData] = useState({
     titulo: '',
-    event_date: '',
+    event_date: '', // Still needed for the date input
+    event_time: '', // Still needed for the time input
     tipo_evento: eventTypes[0],
     descripcion: '',
-    mission_id: '', // New field
-    news_id: '',     // New field
+    mission_id: '',
+    news_id: '',
     sol: '',
     martian_month: '',
     martian_year: '',
@@ -39,9 +40,11 @@ const AdminEventForm = ({ initialData, onSubmit, onCancel }) => { // Added initi
 
   useEffect(() => {
     if (initialData) {
+      const eventDateTime = initialData.event_datetime ? new Date(initialData.event_datetime) : null;
       setFormData({
         titulo: initialData.titulo || '',
-        event_date: initialData.event_date ? new Date(initialData.event_date).toISOString().split('T')[0] : '',
+        event_date: eventDateTime ? eventDateTime.toISOString().split('T')[0] : '',
+        event_time: eventDateTime ? eventDateTime.toTimeString().split(' ')[0].substring(0, 5) : '',
         tipo_evento: initialData.tipo_evento || eventTypes[0],
         descripcion: initialData.descripcion || '',
         mission_id: initialData.mission_id || '',
@@ -54,6 +57,7 @@ const AdminEventForm = ({ initialData, onSubmit, onCancel }) => { // Added initi
       setFormData({
         titulo: '',
         event_date: '',
+        event_time: '',
         tipo_evento: eventTypes[0],
         descripcion: '',
         mission_id: '',
@@ -65,7 +69,7 @@ const AdminEventForm = ({ initialData, onSubmit, onCancel }) => { // Added initi
     }
   }, [initialData]);
 
-      useEffect(() => {
+  useEffect(() => {
     const fetchData = async () => {
       if (!isAuthenticated) {
         setLoadingData(false);
@@ -184,12 +188,23 @@ const AdminEventForm = ({ initialData, onSubmit, onCancel }) => { // Added initi
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    console.log(`Input changed: ${name}, Value: ${value}`); // Add this line
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(formData);
+    const dataToSend = { ...formData };
+    if (dataToSend.event_date && dataToSend.event_time) {
+      const [year, month, day] = dataToSend.event_date.split('-').map(Number);
+      const [hours, minutes] = dataToSend.event_time.split(':').map(Number);
+
+      const localDate = new Date(year, month - 1, day, hours, minutes);
+      dataToSend.event_datetime = localDate.toISOString(); // Assign to event_datetime
+    }
+    delete dataToSend.event_date; // Remove old event_date
+    delete dataToSend.event_time; // Remove old event_time
+    onSubmit(dataToSend);
   };
 
   return (
@@ -209,7 +224,7 @@ const AdminEventForm = ({ initialData, onSubmit, onCancel }) => { // Added initi
               required
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <label htmlFor="event_date" className="block text-sm font-medium text-gray-300">Fecha del Evento</label>
               <input
@@ -220,6 +235,17 @@ const AdminEventForm = ({ initialData, onSubmit, onCancel }) => { // Added initi
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
                 required
+              />
+            </div>
+            <div>
+              <label htmlFor="event_time" className="block text-sm font-medium text-gray-300">Hora</label>
+              <input
+                type="time"
+                id="event_time"
+                name="event_time"
+                value={formData.event_time}
+                onChange={handleChange}
+                className="mt-1 block w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
               />
             </div>
             <div>

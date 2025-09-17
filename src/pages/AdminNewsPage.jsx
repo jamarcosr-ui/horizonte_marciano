@@ -27,7 +27,7 @@ const AdminNewsPage = () => {
           Authorization: `Bearer ${token}`,
         },
       });
-      setNews(response.data);
+      setNews(response.data.news || []);
     } catch (err) {
       console.error('Error fetching news:', err);
       setError('Error al cargar las noticias.');
@@ -131,27 +131,33 @@ const AdminNewsPage = () => {
             </tr>
           </thead>
           <tbody>
-            {news.map((item) => (
-              <tr key={item.id} className="border-t border-white/10">
-                <td className="py-3 px-4 whitespace-nowrap">{item.id}</td>
-                <td className="py-3 px-4">{item.title_es}</td>
-                <td className="py-3 px-4 whitespace-nowrap">{new Date(item.date).toLocaleDateString()}</td>
-                <td className="py-3 px-4 whitespace-nowrap">
-                  <button
-                    onClick={() => startEditing(item)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-sm mr-2"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="bg-red-600 hover:bg-red-700 text-white font-bold py-1 px-3 rounded text-sm"
-                  >
-                    Eliminar
-                  </button>
-                </td>
+            {news && news.length > 0 ? (
+              news.map((item) => (
+                <tr key={item.id} className="border-t border-white/10">
+                  <td className="py-3 px-4 whitespace-nowrap">{item.id}</td>
+                  <td className="py-3 px-4">{item.title_es}</td>
+                  <td className="py-3 px-4 whitespace-nowrap">{new Date(item.date).toLocaleDateString()}</td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <button
+                      onClick={() => startEditing(item)}
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-sm mr-2"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item.id)}
+                      className="bg-red-600 hover:bg-red-700 text-white font-bold py-1 px-3 rounded text-sm"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan="4" className="py-3 px-4 text-center text-gray-400">No hay noticias disponibles.</td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>

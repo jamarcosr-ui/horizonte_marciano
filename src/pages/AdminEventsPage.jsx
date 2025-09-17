@@ -127,7 +127,7 @@ const AdminEventsPage = () => {
               <tr key={item.id} className="border-t border-white/10">
                 <td className="py-3 px-4 whitespace-nowrap">{item.id}</td>
                 <td className="py-3 px-4">{item.titulo}</td>
-                <td className="py-3 px-4 whitespace-nowrap">{new Date(item.event_date).toLocaleDateString()}</td>
+                <td className="py-3 px-4 whitespace-nowrap">{new Date(item.event_datetime).toLocaleDateString()}</td>
                 <td className="py-3 px-4">{item.tipo_evento}</td>
                 <td className="py-3 px-4">{item.mission_name_es || 'N/A'}</td>
                 <td className="py-3 px-4">{item.news_title_es || 'N/A'}</td>

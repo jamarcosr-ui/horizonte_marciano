@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios'; // Import axios for file upload
+import { useAuth } from '../context/AuthContext'; // Import useAuth
 
 const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
+  const { isAuthenticated, logout } = useAuth(); // Use isAuthenticated and logout
   const [formData, setFormData] = useState({
     title_es: '',
     title_en: '',
@@ -18,6 +20,11 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
     martian_year: '',
   });
   const [selectedImageFile, setSelectedImageFile] = useState(null); // To store the file object
+  const [linkedEvents, setLinkedEvents] = useState([]); // New state for linked events
+  const [eventsLoading, setEventsLoading] = useState(false); // New state for events loading
+  const [eventsError, setEventsError] = useState(''); // New state for events error
+
+  const API_BASE_URL = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     if (initialData) {
@@ -37,6 +44,26 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
         martian_year: initialData.martian_year || '',
       });
       setSelectedImageFile(null); // Clear selected file on initialData change
+
+      // Fetch linked events if initialData has an ID
+      if (initialData.id) {
+        const fetchLinkedEvents = async () => {
+          setEventsLoading(true);
+          setEventsError('');
+          try {
+            const response = await axios.get(`${API_BASE_URL}/api/events?news_id=${initialData.id}`);
+            setLinkedEvents(response.data);
+          } catch (err) {
+            console.error('Error fetching linked events:', err);
+            setEventsError('Error al cargar eventos relacionados.');
+          } finally {
+            setEventsLoading(false);
+          }
+        };
+        fetchLinkedEvents();
+      } else {
+        setLinkedEvents([]); // Clear linked events if no initialData.id
+      }
     } else {
       // Reset form for new entry
       setFormData({
@@ -55,8 +82,9 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
         martian_year: '',
       });
       setSelectedImageFile(null);
+      setLinkedEvents([]); // Clear linked events for new form
     }
-  }, [initialData]);
+  }, [initialData, API_BASE_URL]); // Added API_BASE_URL to dependencies
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -81,7 +109,7 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
 
       try {
         const token = localStorage.getItem('accessToken');
-        const response = await axios.post(`${import.meta.env.VITE_API_URL}/admin/upload`, uploadFormData, {
+        const response = await axios.post(`${API_BASE_URL}/admin/upload`, uploadFormData, {
           headers: {
             'Content-Type': 'multipart/form-data',
             Authorization: `Bearer ${token}`,
@@ -178,6 +206,30 @@ const AdminNewsForm = ({ initialData, onSubmit, onCancel }) => {
             <label htmlFor="hero" className="ml-2 block text-sm text-gray-300">Marcar como Noticia Hero</label>
           </div>
       </div>
+
+      {/* Sección de Eventos Relacionados */}
+      {initialData && initialData.id && (
+        <div className="border-t border-gray-700 pt-6 mt-6">
+          <h4 className="text-lg font-bold text-white mb-4">Eventos Relacionados</h4>
+          {eventsLoading ? (
+            <p className="text-white">Cargando eventos...</p>
+          ) : eventsError ? (
+            <p className="text-red-500">{eventsError}</p>
+          ) : linkedEvents.length > 0 ? (
+            <ul className="list-disc list-inside text-gray-300">
+              {linkedEvents.map(event => (
+                <li key={event.id} className="mb-2">
+                  <a href={`/admin/events/edit/${event.id}`} className="text-blue-400 hover:text-blue-300 underline">
+                    {event.titulo} - {new Date(event.event_datetime).toLocaleDateString()}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-gray-400">No hay eventos relacionados con esta noticia.</p>
+          )}
+        </div>
+      )}
 
       {/* Botones */}
       <div className="flex justify-end space-x-4 pt-6 mt-6">

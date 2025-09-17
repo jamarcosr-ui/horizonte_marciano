@@ -423,27 +423,7 @@ app.delete('/admin/missions/:id', authenticateToken, async (req, res) => {
 
 // --- Eventos Endpoints ---
 
-app.post('/api/events', authenticateToken, async (req, res) => {
-  const { titulo, event_date, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year } = req.body;
 
-  // Basic validation
-  if (!titulo || !event_date || !tipo_evento) {
-    return res.status(400).json({ error: 'titulo, event_date, and tipo_evento are required.' });
-  }
-
-  try {
-    const client = await pool.connect();
-    const result = await client.query(
-      'INSERT INTO eventos (titulo, event_date, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
-      [titulo, event_date, tipo_evento, descripcion, mission_id || null, news_id || null, sol || null, martian_month || null, martian_year || null] // Use null if not provided
-    );
-    client.release();
-    res.status(201).json(result.rows[0]);
-  } catch (error) {
-    console.error('Error creating event:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
 
 app.get('/api/events', async (req, res) => {
   const { startDate, endDate, mission_id, news_id } = req.query;
@@ -469,7 +449,7 @@ app.get('/api/events', async (req, res) => {
     let paramIndex = 1;
 
     if (startDate && endDate) {
-      whereClauses.push(`e.event_date BETWEEN $${paramIndex} AND $${paramIndex + 1}`);
+      whereClauses.push(`e.event_datetime BETWEEN ${paramIndex} AND ${paramIndex + 1}`);
       params.push(startDate, endDate);
       paramIndex += 2;
     }
@@ -488,7 +468,7 @@ app.get('/api/events', async (req, res) => {
       query += ' WHERE ' + whereClauses.join(' AND ');
     }
 
-    query += ' ORDER BY e.event_date DESC';
+    query += ' ORDER BY e.event_datetime DESC';
 
     const result = await client.query(query, params);
     client.release();
@@ -500,19 +480,41 @@ app.get('/api/events', async (req, res) => {
 });
 
 
-app.put('/api/events/:id', authenticateToken, async (req, res) => {
-  const { id } = req.params;
-  const { titulo, event_date, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year } = req.body;
+app.post('/api/events', authenticateToken, async (req, res) => {
+  const { titulo, event_datetime, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year } = req.body;
 
-  if (!titulo || !event_date || !tipo_evento) {
-    return res.status(400).json({ error: 'titulo, event_date, and tipo_evento are required.' });
+  // Basic validation
+  if (!titulo || !event_datetime || !tipo_evento) {
+    return res.status(400).json({ error: 'titulo, event_datetime, and tipo_evento are required.' });
   }
 
   try {
     const client = await pool.connect();
     const result = await client.query(
-      'UPDATE eventos SET titulo = $1, event_date = $2, tipo_evento = $3, descripcion = $4, mission_id = $5, news_id = $6, sol = $7, martian_month = $8, martian_year = $9 WHERE id = $10 RETURNING *',
-      [titulo, event_date, tipo_evento, descripcion, mission_id || null, news_id || null, sol || null, martian_month || null, martian_year || null, id]
+      'INSERT INTO eventos (titulo, event_datetime, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
+      [titulo, event_datetime, tipo_evento, descripcion, mission_id || null, news_id || null, sol || null, martian_month || null, martian_year || null] // Use null if not provided
+    );
+    client.release();
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error creating event:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+app.put('/api/events/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const { titulo, event_datetime, tipo_evento, descripcion, mission_id, news_id, sol, martian_month, martian_year } = req.body;
+
+  if (!titulo || !event_datetime || !tipo_evento) {
+    return res.status(400).json({ error: 'titulo, event_datetime, and tipo_evento are required.' });
+  }
+
+  try {
+    const client = await pool.connect();
+    const result = await client.query(
+      'UPDATE eventos SET titulo = $1, event_datetime = $2, tipo_evento = $3, descripcion = $4, mission_id = $5, news_id = $6, sol = $7, martian_month = $8, martian_year = $9 WHERE id = $10 RETURNING *'
+      , [titulo, event_datetime, tipo_evento, descripcion, mission_id || null, news_id || null, sol || null, martian_month || null, martian_year || null, id]
     );
     client.release();
     if (result.rows.length === 0) {

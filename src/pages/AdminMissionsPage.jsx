@@ -25,7 +25,7 @@ const AdminMissionsPage = () => {
       const response = await axios.get(API_URL, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setMissions(response.data);
+      setMissions(response.data.missions || []);
     } catch (err) {
       console.error('Error fetching missions:', err);
       setError('Error al cargar las misiones.');

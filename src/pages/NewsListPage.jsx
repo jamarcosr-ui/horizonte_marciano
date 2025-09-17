@@ -56,7 +56,7 @@ const NewsListPage = ({ T, lang }) => {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         const data = await response.json();
-        setAvailableTags(['todas', ...data.map(tag => tag.toLowerCase())]); // Ensure 'todas' is first and tags are lowercase
+        setAvailableTags(Array.from(new Set(['todas', ...data.map(tag => tag.toLowerCase())]))); // Ensure 'todas' is first and tags are unique and lowercase
       } catch (error) {
         console.error("Error fetching tags:", error);
       }

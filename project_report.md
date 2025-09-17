@@ -61,3 +61,31 @@
 
 *   **Observación del Usuario:** El usuario ha señalado que no se observan cambios en los formularios de administración de noticias y misiones con respecto a los eventos. Se ha planteado la necesidad de un formulario específico para eventos que permita su vinculación con noticias y misiones.
 *   **Planificación:** Se procederá a revisar y, si es necesario, crear o adaptar un formulario de administración de eventos (`AdminEventForm.jsx`) para asegurar que la vinculación con noticias y misiones sea clara y funcional desde la interfaz de administración.
+
+---
+
+## 17 de septiembre de 2025
+
+### Resumen de Problemas Recientes con la Gestión de Eventos
+
+Se han identificado múltiples errores al intentar gestionar eventos (crear, actualizar, obtener) en la aplicación, afectando tanto al backend como al frontend.
+
+#### 1. Errores de Base de Datos y Backend:
+
+*   **`23502: column "event_datetime" of relation "eventos" contains null values`**: Se intentó insertar un valor `NULL` en la columna `event_datetime` de la tabla `eventos`, la cual está definida como `NOT NULL`.
+*   **`Error fetching events: error: column e.event_date does not exist`**: El código del backend (`backend/index.js`) está intentando consultar una columna llamada `event_date`, pero el esquema de la base de datos la define como `event_datetime`. Esto indica una inconsistencia en el nombre de la columna entre el código y la base de datos.
+*   **`SyntaxError: await is only valid in async functions and the top level bodies of modules`** en `backend/index.js` (línea 434): Se está utilizando `await pool.connect()` fuera de una función `async` o de un contexto de módulo superior válido, lo que provoca un error de sintaxis en Node.js.
+
+#### 2. Errores del Frontend (React) y API:
+
+*   **`GET http://localhost:3001/api/events 500 (Internal Server Error)`**: El frontend no puede obtener la lista de eventos debido a los errores internos del backend.
+*   **`PUT http://localhost:3001/api/events/2 403 (Forbidden)`**: Al intentar actualizar un evento existente, el servidor responde con un error 403, lo que sugiere problemas de autorización o una configuración incorrecta de la ruta de actualización.
+*   **`POST http://localhost:3001/api/events 404 (Not Found)`**: Al intentar crear un nuevo evento, el servidor responde con un error 404, indicando que la ruta `POST /api/events` no está definida o está mal configurada en el backend.
+
+#### 3. Consola del Frontend (`AdminEventsPage.jsx`, `AdminEventForm.jsx`):
+
+*   Múltiples mensajes de `Error fetching events: AxiosError {message: 'Request failed with status code 500', ...}` y `Error saving event: AxiosError {message: 'Request failed with status code 403/404', ...}` confirman que el frontend está recibiendo los errores del backend al intentar interactuar con la API de eventos.
+
+#### Próximos Pasos:
+
+Se requiere una revisión y corrección exhaustiva del backend para resolver las inconsistencias en los nombres de las columnas, los errores de sintaxis de `async/await` y los problemas de enrutamiento/autorización de la API. Una vez que el backend sea estable, se verificará el comportamiento del frontend.
