@@ -1,0 +1,5 @@
+<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="16" cy="16" r="16" fill="#4A90E2"/> <!-- Ocean -->
+  <path d="M 18 8 L 15 5 L 10 7 L 8 12 L 10 15 L 15 18 L 20 16 L 22 12 L 18 8 Z" fill="#28A745"/> <!-- Green continent (Europ) -->
+  <path d="M 25 20 C 28 18 30 22 28 25 C 26 28 22 26 25 20 Z" fill="#8B4513"/> <!-- Another landmass -->
+</svg>

@@ -89,3 +89,33 @@ Se han identificado múltiples errores al intentar gestionar eventos (crear, act
 #### Próximos Pasos:
 
 Se requiere una revisión y corrección exhaustiva del backend para resolver las inconsistencias en los nombres de las columnas, los errores de sintaxis de `async/await` y los problemas de enrutamiento/autorización de la API. Una vez que el backend sea estable, se verificará el comportamiento del frontend.
+
+---
+
+## 29 de septiembre de 2025
+
+### Replicación del Calendario Marciano en PHP
+
+*   **Objetivo:** Replicar la funcionalidad completa del calendario marciano, originalmente implementado en React, a una versión puramente en PHP y JavaScript para ser compatible con el nuevo entorno de servidor.
+
+*   **Análisis y Planificación:**
+    *   Se analizaron los componentes y hooks de React del proyecto anterior (`CalendarPage.jsx`, `CalendarSection.jsx`, `useMarsConverter.js`, `useCoincidence.js`) para entender la lógica de cálculo de fechas y la interfaz de usuario.
+
+*   **Implementación en PHP:**
+    1.  **Centralización de la Lógica:** Se creó un archivo `public/includes/martian_functions.php` para albergar toda la lógica de conversión de fechas (terrestre a marciana y viceversa) y los cálculos de coincidencia horaria. Esto resolvió un error fatal de "redeclaración de funciones" que ocurría porque la lógica estaba duplicada en otros archivos (`aside.php`).
+    2.  **Componente de Calendario:** Se creó el archivo `public/includes/martian_calendar.php`, que contiene la estructura HTML del calendario y la lógica de presentación, utilizando las funciones del archivo centralizado.
+    3.  **Integración en la Interfaz:** El calendario se integró inicialmente en el cuerpo principal de `index.php` y posteriormente se movió a la barra lateral (`aside.php`) a petición del usuario para replicar el diseño original.
+
+*   **Implementación de Interfaz Dinámica (AJAX):**
+    1.  **APIs de Soporte:**
+        *   Se creó `public/api_calendar.php` para obtener los detalles de un "sol" específico (su correspondencia en fecha terrestre) al hacer clic.
+        *   Se creó `public/api_get_calendar.php` para devolver el HTML completo de un mes/año específico, permitiendo la navegación sin recargar la página.
+    2.  **Lógica JavaScript (`public/js/main.js`):**
+        *   Se implementó la funcionalidad para que, al hacer clic en un día, se muestren sus detalles dinámicamente.
+        *   Se implementó la navegación entre meses y años sin recargar la página. El script ahora obtiene el nuevo calendario desde la API y lo reemplaza en el DOM, solucionando el problema de pérdida de scroll. Se utilizó `history.pushState` para mantener la URL actualizada.
+
+*   **Ajustes de Estilo:**
+    *   Se ajustó el estilo del calendario (altura de las celdas y tamaño de fuente) para que se adapte mejor al diseño compacto de la barra lateral.
+    *   Se cambió el título del calendario a un estilo de "píldora" para mantener la consistencia visual con el resto del sitio.
+
+*   **Estado:** La tarea de replicar el calendario marciano se considera **finalizada**. La nueva versión en PHP es funcionalmente equivalente a la original de React y está correctamente integrada en el diseño de la página.

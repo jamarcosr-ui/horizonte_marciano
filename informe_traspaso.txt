@@ -1,0 +1,70 @@
+### **Informe de Estado y Traspaso del Proyecto "Horizonte Marciano" (Versión 2 - Actualizada)**
+
+**Fecha:** 21 de septiembre de 2025
+**Preparado por:** Gemini
+
+#### **1. Resumen del Proyecto y Objetivo**
+
+El proyecto "Horizonte Marciano" es un sitio web interactivo y educativo sobre Marte. Su objetivo es presentar información sobre el tiempo marciano, misiones, noticias y un calendario interactivo de forma clara y visualmente atractiva.
+
+El proyecto original se desarrolló con un frontend en **React (usando Vite)** y un backend en **Node.js**. El objetivo actual es **migrar completamente el proyecto a una arquitectura monolítica en PHP con una base de datos MySQL**, para que pueda ser alojado en un plan de hosting compartido estándar (en este caso, Hostinger) que no soporta Node.js.
+
+El objetivo final de la migración es replicar **exactamente la misma estética y funcionalidades** del proyecto original de React/Node.js en la nueva plataforma PHP/MySQL.
+
+#### **2. Historial del Proyecto Original (React/Node.js)**
+
+El `project_report.md` detalla un historial de desarrollo significativo, que incluye:
+
+*   **Refactorización del Panel de Administración:** Se reestructuró el panel de administración para tener un layout consistente (`AdminLayout.jsx`) y una navegación más clara.
+*   **Vinculación de Eventos:** Se modificó la base de datos (originalmente PostgreSQL) para vincular la tabla `eventos` con `missions` y `news`, y se implementó la lógica en el frontend y backend para gestionar y visualizar estas relaciones.
+*   **Resolución de Múltiples Errores:** Se solucionaron numerosos problemas, incluyendo:
+    *   Errores de conexión al backend (`ERR_CONNECTION_REFUSED`).
+    *   Inconsistencias en los nombres de las columnas de la base de datos (ej. `event_date` vs `event_datetime`).
+    *   Errores de sintaxis en el backend (ej. `await` fuera de funciones `async`).
+    *   Errores de API (403 Forbidden, 404 Not Found, 500 Internal Server Error) en las rutas de gestión de eventos.
+
+Este historial demuestra que el proyecto original tenía una complejidad considerable y que la nueva versión en PHP deberá replicar estas funcionalidades (panel de administración, vinculación de eventos, etc.).
+
+#### **3. Estado Actual del Proyecto (Migración a PHP/MySQL)**
+
+Se ha logrado establecer una base funcional para el proyecto en PHP, que incluye:
+
+*   **Conexión a la Base de Datos:** Se ha configurado y verificado con éxito la conexión a la base de datos MySQL alojada en Hostinger.
+*   **Estructura de Archivos:** Se ha creado una estructura de archivos básica en la carpeta `public/`.
+*   **Diseño y Estilo (Parcial):**
+    *   Se está utilizando **Tailwind CSS a través de su CDN**.
+    *   Se ha replicado la configuración de colores y fuentes del proyecto original.
+    *   Se han extraído y convertido manualmente los estilos personalizados a un archivo `custom.css`.
+*   **Componentes Replicados:**
+    *   **Header:** La barra de navegación superior es fija y se vuelve sólida al hacer scroll.
+    *   **Hero Section:** La sección principal con la imagen de fondo y el diseño del proyecto React.
+    *   **Traducción:** Funcionalidad básica de cambio de idioma (ES/EN).
+*   **Base de Datos:**
+    *   Se ha creado la tabla `news` en MySQL y se han insertado 10 noticias de ejemplo.
+
+#### **4. Problema Actual y Bloqueo Principal**
+
+A pesar de los avances, el proyecto se encuentra actualmente bloqueado por un problema persistente y difícil de diagnosticar:
+
+**El contenido dinámico de la sección de noticias no se renderiza, y cualquier intento de depurar el código PHP que la contiene resulta en una página en blanco o sin la salida esperada.**
+
+**Resumen de los intentos de depuración y sus resultados:**
+
+1.  **`include` de archivos:** Se ha determinado que la directiva `include_once` de PHP está fallando silenciosamente con ciertos archivos (`news_section.php`, `noticias.php`), pero funciona con otros (`test_include.php`). Esto sugiere un problema de caché del servidor o de permisos con archivos específicos.
+2.  **Enfoque de archivo único:** Para eliminar los problemas de `include`, se consolidó todo el código en un único archivo `index.php`. El resultado fue el mismo: cabecera y pie visibles, pero el cuerpo (donde se procesan las noticias) en blanco.
+3.  **Depuración en el archivo único:** Se confirmó que la conexión a la base de datos (`$conn`) se establece con éxito. Sin embargo, el script parece detenerse o fallar silenciosamente durante o después de la consulta a la base de datos (`$conn->query()`), ya que ningún HTML del cuerpo se renderiza.
+
+**Hipótesis del Problema:**
+
+La evidencia apunta a un problema a nivel del servidor de Hostinger, no del código PHP en sí. Las posibles causas son:
+
+*   **Caché de OPcache agresiva:** El servidor puede tener en caché una versión rota de los archivos y no la está actualizando correctamente.
+*   **Configuración de PHP restrictiva:** Podría haber una configuración de seguridad o límites de memoria/ejecución que se activan con la consulta a la base de datos y detienen el script sin un error visible.
+*   **Problema con la extensión `mysqli`:** Podría haber un problema subyacente con cómo esta extensión está configurada en el servidor.
+
+#### **5. Próximos Pasos Recomendados para el Nuevo Desarrollador**
+
+1.  **Contactar con el Soporte de Hostinger:** Este debe ser el **primer paso**. Explicarles el problema: "Un script PHP (`index.php`) que realiza una consulta `mysqli` simple no renderiza ningún HTML después de la consulta, a pesar de que la conexión es exitosa y `display_errors` está activado. Sospecho de un problema con la configuración de PHP, OPcache o los límites de recursos." Proporcionarles el `index.php` de un solo archivo para que puedan replicar el error.
+2.  **Revisar la Configuración de PHP:** En el hPanel, revisar exhaustivamente todas las opciones de PHP, desactivar y volver a activar extensiones, y cambiar entre versiones de PHP (por ejemplo, de 8.2 a 8.1) para ver si esto resuelve el problema.
+3.  **Simplificar la Consulta:** Si el soporte no ayuda, modificar el `index.php` para realizar la consulta más simple posible (ej. `SELECT 1`) y ver si eso se ejecuta y muestra un resultado. Esto ayudará a aislar si el problema es con la consulta a la tabla `news` específicamente.
+4.  **Reintentar la compilación de Tailwind CSS:** El problema original con la instalación de Tailwind (`tailwindcss` no se encontraba en `node_modules/.bin`) sigue sin resolverse. Una vez que el backend en PHP funcione, sería ideal solucionar este problema para poder usar los estilos `@apply` y tener un flujo de trabajo de frontend más limpio.
