@@ -119,3 +119,39 @@ Se requiere una revisión y corrección exhaustiva del backend para resolver las
     *   Se cambió el título del calendario a un estilo de "píldora" para mantener la consistencia visual con el resto del sitio.
 
 *   **Estado:** La tarea de replicar el calendario marciano se considera **finalizada**. La nueva versión en PHP es funcionalmente equivalente a la original de React y está correctamente integrada en el diseño de la página.
+
+---
+
+## 1 de octubre de 2025
+
+### Implementación del Mapa Orbital
+
+*   **Objetivo:** Crear una página dedicada para un mapa orbital 2D en SVG que muestre las posiciones relativas de la Tierra y Marte alrededor del Sol.
+
+*   **Procesamiento de Datos:**
+    *   Se creó un script PHP (`public/process_csv.php`) para procesar los archivos `coordenadastierra.csv` y `coordenadasmarte.csv`.
+    *   El script limpia y convierte los datos de coordenadas (originalmente en km con formato de separador de miles y comas decimales) a un formato JSON limpio (`earth_positions.json` y `mars_positions.json`), con las unidades convertidas a millones de kilómetros para facilitar el escalado.
+
+*   **Desarrollo de la API:**
+    *   Se implementó una API en `public/api_get_planetary_positions.php` que lee los archivos JSON generados y devuelve las posiciones de la Tierra y Marte para la fecha actual, así como la distancia entre ambos planetas en kilómetros.
+
+*   **Creación de la Interfaz del Mapa:**
+    1.  **Estructura SVG:** Se creó el archivo `public/includes/orbital_map_section.php` con la estructura SVG estática del mapa, incluyendo el Sol, las órbitas y los placeholders para los planetas.
+    2.  **Lógica JavaScript:** Se desarrolló el script `public/js/orbital_map.js` para:
+        *   Obtener los datos de las posiciones planetarias desde la API.
+        *   Obtener los datos completos de las órbitas desde los archivos JSON.
+        *   Actualizar dinámicamente las posiciones de la Tierra y Marte en el mapa SVG.
+        *   Dibujar las trayectorias orbitales.
+        *   Mostrar la distancia actualizada entre los planetas.
+    3.  **Recursos Gráficos:** Se crearon los archivos SVG para la Tierra (`public/images/earth.svg`) y Marte (`public/images/mars.svg`).
+
+*   **Integración y Refactorización:**
+    *   Inicialmente, el mapa se integró en la página principal (`index.php`).
+    *   A petición del usuario, se movió el mapa a una página independiente (`public/mapa_orbital.php`) para una visualización exclusiva.
+    *   Se añadió un enlace "Mapa Orbital" en la barra de navegación principal (`public/includes/header_nav.php`) para facilitar el acceso.
+
+*   **Corrección de Errores y Ajustes:**
+    *   Se corrigió un error en el script de procesamiento de CSV que generaba archivos JSON vacíos.
+    *   Se ajustó la lógica de escalado en el JavaScript para que coincidiera con las unidades (millones de kilómetros) de los datos procesados, solucionando problemas de visualización donde los planetas no aparecían o se mostraban incorrectamente.
+
+*   **Estado:** La funcionalidad del mapa orbital está **implementada y accesible** en su propia página. Aunque se reconoce que puede haber futuras mejoras, la versión actual es funcional y cumple con los requisitos iniciales.
