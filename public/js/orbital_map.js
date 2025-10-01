@@ -3,9 +3,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const SVG_HEIGHT = 500;
     const SUN_RADIUS = 30;
 
-    const MAX_ORBIT_KM = 250 * 1e6;
+    const MAX_ORBIT_AU = 1.7;
     const MAX_DISPLAY_RADIUS_PX = (SVG_WIDTH / 2) - SUN_RADIUS - 20;
-    const KM_TO_PIXELS_SCALE = MAX_DISPLAY_RADIUS_PX / MAX_ORBIT_KM;
+    const AU_TO_PIXELS_SCALE = MAX_DISPLAY_RADIUS_PX / MAX_ORBIT_AU;
 
     const svg = document.getElementById('orbital-map-svg');
     const earthGroup = document.getElementById('earth-group');
@@ -52,8 +52,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const marsData = await response2.json();
 
-            const earthPath = generateOrbitPath(earthData, KM_TO_PIXELS_SCALE, SVG_WIDTH, SVG_HEIGHT);
-            const marsPath = generateOrbitPath(marsData, KM_TO_PIXELS_SCALE, SVG_WIDTH, SVG_HEIGHT);
+            const earthPath = generateOrbitPath(earthData, AU_TO_PIXELS_SCALE, SVG_WIDTH, SVG_HEIGHT);
+            const marsPath = generateOrbitPath(marsData, AU_TO_PIXELS_SCALE, SVG_WIDTH, SVG_HEIGHT);
             earthOrbit.setAttribute('d', earthPath);
             marsOrbit.setAttribute('d', marsPath);
 
@@ -63,18 +63,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateMap(data) {
-        const { earth, mars, distance_km } = data;
+        const { earth, mars, distance_au } = data;
 
-        const earthX = earth.x * KM_TO_PIXELS_SCALE + SVG_WIDTH / 2;
-        const earthY = earth.y * KM_TO_PIXELS_SCALE + SVG_HEIGHT / 2;
-        const marsX = mars.x * KM_TO_PIXELS_SCALE + SVG_WIDTH / 2;
-        const marsY = mars.y * KM_TO_PIXELS_SCALE + SVG_HEIGHT / 2;
+        const earthX = earth.x * AU_TO_PIXELS_SCALE + SVG_WIDTH / 2;
+        const earthY = earth.y * AU_TO_PIXELS_SCALE + SVG_HEIGHT / 2;
+        const marsX = mars.x * AU_TO_PIXELS_SCALE + SVG_WIDTH / 2;
+        const marsY = mars.y * AU_TO_PIXELS_SCALE + SVG_HEIGHT / 2;
 
-        earthGroup.setAttribute('transform', `translate(${earthX}, ${earthY})`);
-        marsGroup.setAttribute('transform', `translate(${marsX}, ${marsY})`);
+        earthGroup.setAttribute('transform', `translate(${earthX - 16}, ${earthY - 16})`);
+        marsGroup.setAttribute('transform', `translate(${marsX - 16}, ${marsY - 16})`);
 
-        const distanceMillionsKm = distance_km / 1e6;
-        distanceKmEl.textContent = distance_km.toFixed(3);
+        const distanceKm = distance_au * 149597870.7;
+        const distanceMillionsKm = distanceKm / 1e6;
+        distanceKmEl.textContent = distanceKm.toFixed(0);
         distanceMillionsKmEl.textContent = distanceMillionsKm.toFixed(2);
     }
 

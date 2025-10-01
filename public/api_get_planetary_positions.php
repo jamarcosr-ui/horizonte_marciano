@@ -44,6 +44,6 @@ $distance = sqrt(pow($marsPosition['x'] - $earthPosition['x'], 2) + pow($marsPos
 echo json_encode([
     'earth' => $earthPosition,
     'mars' => $marsPosition,
-    'distance_km' => $distance * 149597870.7, // Convert AU to km
+    'distance_au' => $distance,
 ]);
 ?>
