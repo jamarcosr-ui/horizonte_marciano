@@ -10,6 +10,7 @@ $lang = $lang ?? 'es';
             <li><a href="news.php?lang=<?= $lang ?>" class="hover:text-brand">Noticias</a></li>
             <li><a href="missions.php?lang=<?= $lang ?>" class="hover:text-brand">Misiones</a></li>
             <li><a href="calendar.php?lang=<?= $lang ?>" class="hover:text-brand">Calendario</a></li>
+            <li><a href="mapa_orbital.php?lang=<?= $lang ?>" class="hover:text-brand">Mapa Orbital</a></li>
         </ul>
         <div class="flex space-x-2">
             <a href="?lang=es" class="px-3 py-1 rounded-full text-sm font-semibold <?php if ($lang === 'es') echo 'bg-brand text-white'; else echo 'bg-white/10 text-white/70 hover:bg-white/20'; ?>">ES</a>

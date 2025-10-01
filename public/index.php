@@ -191,8 +191,6 @@ function getImage($file) {
 
             <?php include 'includes/missions_section.php'; ?>
 
-            <?php include 'includes/orbital_map_section.php'; ?>
-
             <?php include 'includes/timeline_section.php'; ?>
         </div>
         <div class="hidden lg:block lg:col-span-1 py-8">
@@ -201,6 +199,5 @@ function getImage($file) {
     </main>
 
     <?php include 'includes/footer.php'; ?>
-    <script src="js/orbital_map.js"></script>
 </body>
 </html>
