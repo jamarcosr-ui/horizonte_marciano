@@ -3,22 +3,20 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 function process_planet_csv($inputFile, $outputFile) {
-    $fileContent = file_get_contents($inputFile);
-    if ($fileContent === false) {
+    $lines = file($inputFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if ($lines === false) {
         echo "Error: No se pudo leer el archivo {$inputFile}.";
         return;
     }
 
-    $lines = explode("\r\n", $fileContent);
     $data = [];
 
     // Omitir la cabecera
     for ($i = 1; $i < count($lines); $i++) {
         $line = trim($lines[$i]);
-        if (empty($line)) continue;
 
         // Eliminar el prefijo "A,D, "
-        $line = preg_replace('/^ A,D, / ', '', $line);
+        $line = preg_replace('/^.*A,D, / ', '', $line);
 
         $parts = explode(';', $line);
         if (count($parts) < 4) continue;
@@ -30,15 +28,15 @@ function process_planet_csv($inputFile, $outputFile) {
         $formattedDate = $date->format('Y-m-d');
 
         // Limpiar coordenadas
-        $x = (float)str_replace([' ', '.', ','], ['', '', '.'], trim($parts[1]));
-        $y = (float)str_replace([' ', '.', ','], ['', '', '.'], trim($parts[2]));
-        $z = (float)str_replace([' ', '.', ','], ['', '', '.'], trim($parts[3]));
+        $x = (float)str_replace(',', '.', str_replace('.', '', trim($parts[1])));
+        $y = (float)str_replace(',', '.', str_replace('.', '', trim($parts[2])));
+        $z = (float)str_replace(',', '.', str_replace('.', '', trim($parts[3])));
 
         $data[] = [
             'date' => $formattedDate,
-            'x' => $x,
-            'y' => $y,
-            'z' => $z
+            'x' => $x / 1e6, // Convert to millions of km
+            'y' => $y / 1e6,
+            'z' => $z / 1e6
         ];
     }
 
